@@ -15,12 +15,12 @@ dependencies:
     sdk: flutter
   
   # 数据库
-  sqflite: ^2.3.3
+  sqflite: ^2.4.6
   path: ^1.9.0
   
   # 文件与路径
   path_provider: ^2.1.5
-  file_picker: ^13.3.2
+  file_picker: ^13.4.1
   
   # 状态管理
   provider: ^6.1.2
@@ -60,7 +60,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  sqflite_common_ffi: ^2.4.5
+  sqflite_common_ffi: ^2.4.7
   integration_test:
     sdk: flutter
 
