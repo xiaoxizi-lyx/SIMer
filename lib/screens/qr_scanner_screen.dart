@@ -30,9 +30,10 @@ class QrScannerScreen extends StatefulWidget {
 
 class _QrScannerScreenState extends State<QrScannerScreen>
     with WidgetsBindingObserver {
-  final MobileScannerController _controller = MobileScannerController(
-    formats: const [BarcodeFormat.qrCode],
-  );
+  static MobileScannerController _newController() =>
+      MobileScannerController(formats: const [BarcodeFormat.qrCode]);
+
+  MobileScannerController _controller = _newController();
   final ScrollController _errorScrollController = ScrollController();
 
   /// 结果弹窗打开或正在识别图片时，忽略相机的识别结果。
@@ -79,20 +80,15 @@ class _QrScannerScreenState extends State<QrScannerScreen>
         scannerState.error == null) {
       return;
     }
-    unawaited(_retryStartCamera());
+    // 重新创建控制器，避免失败的 start() 遗留平台事件订阅。
+    final previous = _controller;
+    setState(() => _controller = _newController());
+    unawaited(previous.dispose());
   }
 
   void _openAppSettings() {
     _retryCameraOnResume = true;
     unawaited(PlatformService.openAppSettings());
-  }
-
-  Future<void> _retryStartCamera() async {
-    try {
-      await _controller.start();
-    } on Exception catch (e) {
-      debugPrint('重试启动相机失败: $e');
-    }
   }
 
   void _handleLayout(Rect window, bool needsCompact, Object layoutSignature) {
@@ -145,6 +141,7 @@ class _QrScannerScreenState extends State<QrScannerScreen>
         child: Stack(
           children: [
             MobileScanner(
+              key: ObjectKey(_controller),
               controller: _controller,
               scanWindow: _scanWindow,
               onDetect: _onDetect,

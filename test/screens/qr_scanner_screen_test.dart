@@ -57,6 +57,13 @@ class _FakeScanner extends MobileScannerPlatform {
 class _DeniedScanner extends _FakeScanner {
   _DeniedScanner() : super(null);
 
+  final captures = StreamController<BarcodeCapture?>.broadcast();
+
+  void closeCaptures() => unawaited(captures.close());
+
+  @override
+  Stream<BarcodeCapture?> get barcodesStream => captures.stream;
+
   bool granted = false;
   int startCount = 0;
 
@@ -83,6 +90,7 @@ Future<_FakeScanner> _showScanner(
 }) async {
   final original = MobileScannerPlatform.instance;
   final scanner = denied ? _DeniedScanner() : _FakeScanner(code);
+  if (scanner is _DeniedScanner) addTearDown(scanner.closeCaptures);
   MobileScannerPlatform.instance = scanner;
   addTearDown(() => MobileScannerPlatform.instance = original);
   tester.view.devicePixelRatio = 3;
@@ -117,6 +125,59 @@ Future<_FakeScanner> _showScanner(
 }
 
 void main() {
+  for (final attempts in [1, 2]) {
+    testWidgets('拒绝后从设置返回 $attempts 次，单次扫码只转发一次且退出后解除订阅', (tester) async {
+      const channel = MethodChannel('io.github.xiaoxizi_lyx.simer/platform');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final scanner = await _showScanner(
+        tester,
+        height: 800,
+        denied: true,
+      ) as _DeniedScanner;
+      final l = lookupAppLocalizations(const Locale('ja'));
+      for (var n = 1; n <= attempts; n++) {
+        await tester.tap(find.text(l.scanOpenSettings));
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        scanner.granted = n == attempts;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+      }
+      final controller = tester
+          .widget<MobileScanner>(find.byType(MobileScanner))
+          .controller!;
+      expect(controller.value.isRunning, isTrue);
+      final received = <BarcodeCapture>[];
+      final subscription = controller.barcodes.listen(received.add);
+      scanner.captures.add(
+        const BarcodeCapture(
+          barcodes: [
+            Barcode(
+              format: BarcodeFormat.qrCode,
+              rawValue: r'LPA:1$rsp.example.com$TEST',
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l.scanResultTitle), findsOneWidget);
+      unawaited(subscription.cancel());
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      final stillSubscribed = scanner.captures.hasListener;
+      expect(
+        (received.length, stillSubscribed),
+        (1, false),
+        reason: '一次平台事件应仅转发一次，退出扫码页后不应残留监听',
+      );
+    });
+  }
+
   testWidgets('拒绝相机权限后粘贴不完整的激活码，错误提示不应挤出粘贴按钮', (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
