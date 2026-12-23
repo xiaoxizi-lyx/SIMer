@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:simer/l10n/app_localizations.dart';
@@ -11,6 +12,7 @@ class _FakeScanner extends MobileScannerPlatform {
   _FakeScanner(this.code);
 
   final String? code;
+  Rect? lastScanWindow;
 
   @override
   Stream<BarcodeCapture?> get barcodesStream => code == null
@@ -45,29 +47,51 @@ class _FakeScanner extends MobileScannerPlatform {
   Future<void> dispose() async {}
 
   @override
-  Future<void> updateScanWindow(Rect? window) async {}
+  Future<void> updateScanWindow(Rect? window) async {
+    lastScanWindow = window;
+  }
 }
 
-Future<void> _showScanner(
+class _DeniedScanner extends _FakeScanner {
+  _DeniedScanner() : super(null);
+
+  @override
+  Future<MobileScannerViewAttributes> start(StartOptions options) async =>
+      throw const MobileScannerException(
+        errorCode: MobileScannerErrorCode.permissionDenied,
+      );
+}
+
+Future<_FakeScanner> _showScanner(
   WidgetTester tester, {
   required double height,
   double width = 360,
+  double topInset = 0,
   double bottomInset = 0,
   double scale = 1,
+  Locale locale = const Locale('ja'),
   String? code,
+  bool denied = false,
 }) async {
   final original = MobileScannerPlatform.instance;
-  MobileScannerPlatform.instance = _FakeScanner(code);
+  final scanner = denied ? _DeniedScanner() : _FakeScanner(code);
+  MobileScannerPlatform.instance = scanner;
   addTearDown(() => MobileScannerPlatform.instance = original);
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = Size(width * 3, height * 3);
-  tester.view.padding = FakeViewPadding(bottom: bottomInset * 3);
-  tester.view.viewPadding = FakeViewPadding(bottom: bottomInset * 3);
+  tester.view.padding = FakeViewPadding(
+    top: topInset * 3,
+    bottom: bottomInset * 3,
+  );
+  tester.view.viewPadding = FakeViewPadding(
+    top: topInset * 3,
+    bottom: bottomInset * 3,
+  );
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      locale: const Locale('ja'),
+      locale: locale,
       localeListResolutionCallback: (locales, _) =>
           LocaleProvider.resolve(locales ?? const []),
       supportedLocales: AppLocalizations.supportedLocales,
@@ -81,6 +105,7 @@ Future<void> _showScanner(
     ),
   );
   await tester.pumpAndSettle();
+  return scanner;
 }
 
 void main() {
@@ -108,15 +133,71 @@ void main() {
     );
   });
 
+  for (final locale in const [Locale('ja'), Locale('en')]) {
+    testWidgets(
+      '相机权限被拒后隐藏常规提示且可点击设置按钮 (${locale.languageCode}, 412 × 892dp, 1.3x)',
+      (tester) async {
+        const channel = MethodChannel('io.github.xiaoxizi_lyx.simer/platform');
+        var openedSettings = 0;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          (call) async {
+            if (call.method == 'openAppSettings') openedSettings++;
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            channel,
+            null,
+          ),
+        );
+
+        await _showScanner(
+          tester,
+          width: 412,
+          height: 892,
+          scale: 1.3,
+          topInset: 24,
+          bottomInset: 48,
+          locale: locale,
+          denied: true,
+        );
+        final l = lookupAppLocalizations(locale);
+        expect(find.text(l.scanHint), findsNothing);
+
+        final settings = find.text(l.scanOpenSettings);
+        expect(settings, findsOneWidget);
+        expect(settings.hitTestable(), findsOneWidget);
+        await tester.tap(settings);
+        await tester.pump();
+        expect(openedSettings, 1);
+
+        // 相册识别与粘贴入口仍可点击
+        expect(
+          find.byIcon(Icons.photo_library_rounded).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find.byIcon(Icons.content_paste_rounded).hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   for (final (width, height, scale, inset) in const [
     (320.0, 568.0, 1.0, 24.0),
     (360.0, 640.0, 1.6, 0.0),
     (320.0, 568.0, 1.6, 24.0),
+    (320.0, 568.0, 2.0, 24.0),
+    (360.0, 400.0, 1.6, 24.0),
   ]) {
-    testWidgets('日语扫码提示、取景框与工具栏不重叠 ($width × ${height}dp, ${scale}x)', (
+    testWidgets('日语扫码提示、取景框与工具栏不重叠且识别区有效 ($width × ${height}dp, ${scale}x)', (
       tester,
     ) async {
-      await _showScanner(
+      final scanner = await _showScanner(
         tester,
         width: width,
         height: height,
@@ -131,7 +212,11 @@ void main() {
           .scanWindow;
 
       expect(scanWindow, isNotNull);
-      expect(scanWindow!.isEmpty, isFalse);
+      expect(scanWindow!.width, greaterThanOrEqualTo(120));
+      expect(scanWindow.height, greaterThanOrEqualTo(120));
+      expect(scanner.lastScanWindow, isNotNull);
+      expect(scanner.lastScanWindow!.width, greaterThan(0));
+      expect(scanner.lastScanWindow!.height, greaterThan(0));
       expect(title.bottom, lessThanOrEqualTo(scanWindow.top));
       expect(scanWindow.bottom, lessThanOrEqualTo(hint.top));
 

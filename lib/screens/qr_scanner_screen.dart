@@ -42,7 +42,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   Timer? _hintTimer;
   final _ScanWindowHolder _scanWindowHolder = _ScanWindowHolder();
   Rect? _scanWindow;
-  bool _scanWindowUpdateScheduled = false;
+  Object? _compactForSignature;
+  Object? _pendingCompactSignature;
+  bool _layoutSyncScheduled = false;
 
   @override
   void dispose() {
@@ -51,20 +53,49 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     super.dispose();
   }
 
-  void _handleScanWindowLayout(Rect window) {
+  void _handleLayout(Rect window, bool needsCompact, Object layoutSignature) {
     _scanWindowHolder.window = window;
-    if (_scanWindow == window || _scanWindowUpdateScheduled) return;
-    _scanWindowUpdateScheduled = true;
+    // 绝不把空矩形传给扫描器（Android 端会过滤掉所有二维码）
+    final effectiveWindow = window.isEmpty ? null : window;
+    final desiredCompactSig = needsCompact
+        ? layoutSignature
+        : (_compactForSignature == layoutSignature ? layoutSignature : null);
+    _pendingCompactSignature = desiredCompactSig;
+    if (_scanWindow == effectiveWindow &&
+        _compactForSignature == desiredCompactSig) {
+      return;
+    }
+    if (_layoutSyncScheduled) return;
+    _layoutSyncScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _scanWindowUpdateScheduled = false;
-      if (!mounted || _scanWindow == _scanWindowHolder.window) return;
-      setState(() => _scanWindow = _scanWindowHolder.window);
+      _layoutSyncScheduled = false;
+      if (!mounted) return;
+      final latestWindow = _scanWindowHolder.window.isEmpty
+          ? null
+          : _scanWindowHolder.window;
+      if (_scanWindow == latestWindow &&
+          _compactForSignature == _pendingCompactSignature) {
+        return;
+      }
+      setState(() {
+        _scanWindow = latestWindow;
+        _compactForSignature = _pendingCompactSignature;
+      });
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final safePadding = MediaQuery.paddingOf(context);
+    final layoutSignature = (
+      MediaQuery.sizeOf(context),
+      safePadding,
+      MediaQuery.textScalerOf(context),
+      context.l10n.localeName,
+      _hint,
+    );
+    final compact = _compactForSignature == layoutSignature;
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -75,39 +106,80 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               controller: _controller,
               scanWindow: _scanWindow,
               onDetect: _onDetect,
-              errorBuilder: _buildError,
+              // 错误界面由上层统一排布，避免取景框和常规扫码提示遮挡设置按钮。
+              errorBuilder: (_, _) => const ColoredBox(color: Colors.black),
             ),
-            CustomMultiChildLayout(
-              delegate: _ScannerLayoutDelegate(
-                padding: safePadding,
-                onScanWindow: _handleScanWindowLayout,
-              ),
-              children: [
-                LayoutId(
-                  id: _ScannerSlot.overlay,
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _ScanOverlayPainter(
-                        _scanWindowHolder,
-                        _scanWindow,
+            ValueListenableBuilder<MobileScannerState>(
+              valueListenable: _controller,
+              builder: (context, scannerState, _) {
+                final error = scannerState.error;
+                if (error != null) {
+                  return _buildErrorOverlay(context, error);
+                }
+                return CustomMultiChildLayout(
+                  delegate: _ScannerLayoutDelegate(
+                    padding: safePadding,
+                    compact: compact,
+                    onLayout: (window, needsCompact) =>
+                        _handleLayout(window, needsCompact, layoutSignature),
+                  ),
+                  children: [
+                    LayoutId(
+                      id: _ScannerSlot.overlay,
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _ScanOverlayPainter(
+                            _scanWindowHolder,
+                            _scanWindow,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                LayoutId(id: _ScannerSlot.topBar, child: _buildTopBar(context)),
-                LayoutId(
-                  id: _ScannerSlot.hint,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: _buildHint(),
-                  ),
-                ),
-                LayoutId(
-                  id: _ScannerSlot.controls,
-                  child: _buildBottomControls(),
-                ),
-              ],
+                    LayoutId(
+                      id: _ScannerSlot.topBar,
+                      child: _buildTopBar(context),
+                    ),
+                    LayoutId(
+                      id: _ScannerSlot.hint,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: _buildHint(),
+                      ),
+                    ),
+                    LayoutId(
+                      id: _ScannerSlot.controls,
+                      child: _buildBottomControls(
+                        compact: compact,
+                        cameraAvailable: true,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorOverlay(
+    BuildContext context,
+    MobileScannerException error,
+  ) {
+    return ColoredBox(
+      color: Colors.black,
+      child: SafeArea(
+        child: Column(
+          children: [
+            _buildTopBar(context),
+            Expanded(child: _buildError(context, error)),
+            if (_hint != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                child: _buildHint(),
+              ),
+            _buildBottomControls(compact: false, cameraAvailable: false),
           ],
         ),
       ),
@@ -147,6 +219,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             child: Text(
               context.l10n.scanTitle,
               textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
@@ -160,44 +234,54 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     );
   }
 
-  Widget _buildBottomControls() {
+  Widget _buildBottomControls({
+    required bool compact,
+    required bool cameraAvailable,
+  }) {
+    final showLabel = !compact;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, compact ? 12 : 24),
       child: Wrap(
         alignment: WrapAlignment.spaceEvenly,
-        spacing: 4,
+        spacing: compact ? 8 : 4,
         runSpacing: 8,
         children: [
-          ValueListenableBuilder<MobileScannerState>(
-            valueListenable: _controller,
-            builder: (context, state, _) {
-              final torch = state.torchState;
-              return _ControlButton(
-                icon: torch == TorchState.on
-                    ? Icons.flash_on_rounded
-                    : Icons.flash_off_rounded,
-                label: context.l10n.scanTorch,
-                onTap: torch == TorchState.unavailable
-                    ? null
-                    : _controller.toggleTorch,
-              );
-            },
-          ),
+          if (cameraAvailable)
+            ValueListenableBuilder<MobileScannerState>(
+              valueListenable: _controller,
+              builder: (context, state, _) {
+                final torch = state.torchState;
+                return _ControlButton(
+                  icon: torch == TorchState.on
+                      ? Icons.flash_on_rounded
+                      : Icons.flash_off_rounded,
+                  label: context.l10n.scanTorch,
+                  showLabel: showLabel,
+                  onTap: torch == TorchState.unavailable
+                      ? null
+                      : _controller.toggleTorch,
+                );
+              },
+            ),
           _ControlButton(
             icon: Icons.photo_library_rounded,
             label: context.l10n.scanFromImage,
+            showLabel: showLabel,
             onTap: _scanImage,
           ),
           _ControlButton(
             icon: Icons.content_paste_rounded,
             label: context.l10n.scanPaste,
+            showLabel: showLabel,
             onTap: _pasteActivationCode,
           ),
-          _ControlButton(
-            icon: Icons.cameraswitch_rounded,
-            label: context.l10n.scanSwitchCamera,
-            onTap: _controller.switchCamera,
-          ),
+          if (cameraAvailable)
+            _ControlButton(
+              icon: Icons.cameraswitch_rounded,
+              label: context.l10n.scanSwitchCamera,
+              showLabel: showLabel,
+              onTap: _controller.switchCamera,
+            ),
         ],
       ),
     );
@@ -205,44 +289,44 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   Widget _buildError(BuildContext context, MobileScannerException error) {
     final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
-    return ColoredBox(
-      color: Colors.black,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                denied
-                    ? Icons.no_photography_rounded
-                    : Icons.error_outline_rounded,
-                size: 56,
-                color: Colors.white70,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                denied
-                    ? context.l10n.scanPermissionDenied
-                    : context.l10n.scanCameraUnavailable,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16, color: Colors.white),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                context.l10n.scanAlternatives,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: Colors.white70),
-              ),
-              if (denied) ...[
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: PlatformService.openAppSettings,
-                  child: Text(context.l10n.scanOpenSettings),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              denied
+                  ? Icons.no_photography_rounded
+                  : Icons.error_outline_rounded,
+              size: 56,
+              color: Colors.white70,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              denied
+                  ? context.l10n.scanPermissionDenied
+                  : context.l10n.scanCameraUnavailable,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, color: Colors.white),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.scanAlternatives,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: Colors.white70),
+            ),
+            if (denied) ...[
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: PlatformService.openAppSettings,
+                child: Text(
+                  context.l10n.scanOpenSettings,
+                  textAlign: TextAlign.center,
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -447,16 +531,31 @@ class _ResultSheet extends StatelessWidget {
 }
 
 class _ControlButton extends StatelessWidget {
-  const _ControlButton({required this.icon, required this.label, this.onTap});
+  const _ControlButton({
+    required this.icon,
+    required this.label,
+    this.showLabel = true,
+    this.onTap,
+  });
 
   final IconData icon;
   final String label;
+  final bool showLabel;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    return Semantics(
+    final circle = Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.15),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, color: Colors.white, size: 22),
+    );
+    final button = Semantics(
       button: true,
       enabled: enabled,
       label: label,
@@ -465,30 +564,30 @@ class _ControlButton extends StatelessWidget {
         radius: 36,
         child: Opacity(
           opacity: enabled ? 1 : 0.4,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: Colors.white, size: 22),
-              ),
-              const SizedBox(height: 6),
-              ExcludeSemantics(
-                child: Text(
-                  label,
-                  style: const TextStyle(fontSize: 11, color: Colors.white70),
-                ),
-              ),
-            ],
-          ),
+          child: showLabel
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    circle,
+                    const SizedBox(height: 6),
+                    ExcludeSemantics(
+                      child: Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : circle,
         ),
       ),
     );
+    return showLabel
+        ? button
+        : Tooltip(message: label, excludeFromSemantics: true, child: button);
   }
 }
 
@@ -499,17 +598,20 @@ class _ScanWindowHolder {
 }
 
 /// 统一协调顶栏、取景框、提示文字与底部工具栏的纵向位置：
-/// 优先为顶栏、提示文字和工具栏留足空间，必要时自动上移或缩小取景框，
-/// 保证工具栏换行或字号放大时不会与提示文字重叠。
+/// 优先为顶栏、提示文字和工具栏留足空间，必要时自动切换为紧凑工具栏并上移/缩小取景框，
+/// 保证在各种屏幕高度与字体缩放下既不重叠、也保留可用的取景区域。
 class _ScannerLayoutDelegate extends MultiChildLayoutDelegate {
-  _ScannerLayoutDelegate({required this.padding, required this.onScanWindow});
+  _ScannerLayoutDelegate({
+    required this.padding,
+    required this.compact,
+    required this.onLayout,
+  });
 
   final EdgeInsets padding;
-  final ValueChanged<Rect> onScanWindow;
+  final bool compact;
+  final void Function(Rect window, bool needsCompact) onLayout;
 
-  static const double _topGap = 12;
-  static const double _hintGap = 20;
-  static const double _bottomGap = 16;
+  static const double _minWindowSide = 140;
 
   @override
   void performLayout(Size size) {
@@ -517,6 +619,9 @@ class _ScannerLayoutDelegate extends MultiChildLayoutDelegate {
     final safeTop = padding.top;
     final safeWidth = math.max(0.0, size.width - padding.horizontal);
     final safeHeight = math.max(0.0, size.height - padding.vertical);
+    final topGap = compact ? 8.0 : 12.0;
+    final hintGap = compact ? 10.0 : 20.0;
+    final bottomGap = compact ? 10.0 : 16.0;
 
     final topSize = layoutChild(
       _ScannerSlot.topBar,
@@ -554,16 +659,19 @@ class _ScannerLayoutDelegate extends MultiChildLayoutDelegate {
 
     final maxWindowHeight = math.max(
       0.0,
-      corridorHeight - _topGap - _hintGap - hintSize.height - _bottomGap,
+      corridorHeight - topGap - hintGap - hintSize.height - bottomGap,
     );
-    final windowSide = math.min(safeWidth * 0.7, maxWindowHeight);
+    final idealWindow = safeWidth * 0.7;
+    final windowSide = math.min(idealWindow, maxWindowHeight);
+    final needsCompact =
+        !compact && windowSide < math.min(idealWindow, _minWindowSide);
 
     final Rect scanWindow;
     final double hintTop;
     if (windowSide > 0) {
-      final groupHeight = windowSide + _hintGap + hintSize.height;
-      final usableTop = corridorTop + _topGap;
-      final usableHeight = math.max(0.0, corridorHeight - _topGap - _bottomGap);
+      final groupHeight = windowSide + hintGap + hintSize.height;
+      final usableTop = corridorTop + topGap;
+      final usableHeight = math.max(0.0, corridorHeight - topGap - bottomGap);
       final slack = math.max(0.0, usableHeight - groupHeight);
       final windowTop = usableTop + slack / 2;
       scanWindow = Rect.fromLTWH(
@@ -572,7 +680,7 @@ class _ScannerLayoutDelegate extends MultiChildLayoutDelegate {
         windowSide,
         windowSide,
       );
-      hintTop = windowTop + windowSide + _hintGap;
+      hintTop = windowTop + windowSide + hintGap;
     } else {
       scanWindow = Rect.zero;
       hintTop =
@@ -580,7 +688,7 @@ class _ScannerLayoutDelegate extends MultiChildLayoutDelegate {
     }
 
     positionChild(_ScannerSlot.hint, Offset(safeLeft, hintTop));
-    onScanWindow(scanWindow);
+    onLayout(scanWindow, needsCompact);
 
     layoutChild(_ScannerSlot.overlay, BoxConstraints.tight(size));
     positionChild(_ScannerSlot.overlay, Offset.zero);
@@ -588,7 +696,7 @@ class _ScannerLayoutDelegate extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_ScannerLayoutDelegate oldDelegate) =>
-      oldDelegate.padding != padding;
+      oldDelegate.padding != padding || oldDelegate.compact != compact;
 }
 
 /// 扫描框外的半透明遮罩与边框。
