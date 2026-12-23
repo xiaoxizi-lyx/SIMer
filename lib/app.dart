@@ -25,9 +25,11 @@ class SimerApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
-      // 跟随系统时为 null：中文系统显示简体中文，其他语言显示英文。
+      // 跟随系统时为 null：按系统语言列表匹配支持的界面语言，其他语言回退为英文。
       // 系统组件（日期选择器、复制粘贴菜单等）与界面使用同一语言。
       locale: locale,
+      localeListResolutionCallback: (locales, _) =>
+          LocaleProvider.resolve(locales ?? const []),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: const HomeScreen(),

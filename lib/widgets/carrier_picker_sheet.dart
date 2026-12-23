@@ -38,15 +38,8 @@ class _CarrierPickerSheetState extends State<CarrierPickerSheet> {
     final matches = query.isEmpty
         ? CarrierData.carriers
         : CarrierData.carriers.where((c) {
-            return c.name.toLowerCase().contains(query) ||
-                (c.nameEn?.toLowerCase().contains(query) ?? false) ||
-                c.code.toLowerCase().contains(query) ||
-                c.countryCode.toLowerCase() == query ||
-                CountryData.name(c.countryCode, 'zh').contains(query) ||
-                CountryData.name(
-                  c.countryCode,
-                  'en',
-                ).toLowerCase().contains(query);
+            return c.matchesSearch(query) ||
+                CountryData.matchesSearch(c.countryCode, query);
           }).toList();
     final home = widget.countryCode;
     if (home == null) return matches;

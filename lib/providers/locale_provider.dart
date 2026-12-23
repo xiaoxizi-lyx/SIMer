@@ -9,20 +9,32 @@ import '../l10n/app_localizations.dart';
 enum AppLanguage {
   system,
   zh,
-  en;
+  zhHant,
+  en,
+  ja,
+  ko;
 
   /// 固定选择的语言；跟随系统时为 null。
   Locale? get locale => switch (this) {
     AppLanguage.system => null,
     AppLanguage.zh => const Locale('zh'),
+    AppLanguage.zhHant => const Locale.fromSubtags(
+      languageCode: 'zh',
+      scriptCode: 'Hant',
+    ),
     AppLanguage.en => const Locale('en'),
+    AppLanguage.ja => const Locale('ja'),
+    AppLanguage.ko => const Locale('ko'),
   };
 
   /// 语言选项中显示的名称：各语言用自己的文字书写，与当前界面语言无关。
   String? get nativeName => switch (this) {
     AppLanguage.system => null,
     AppLanguage.zh => '简体中文',
+    AppLanguage.zhHant => '繁體中文',
     AppLanguage.en => 'English',
+    AppLanguage.ja => '日本語',
+    AppLanguage.ko => '한국어',
   };
 
   static AppLanguage fromName(String? name) => AppLanguage.values.firstWhere(
@@ -31,15 +43,17 @@ enum AppLanguage {
   );
 }
 
-/// 界面语言：跟随系统，或固定为简体中文 / English。
+/// 界面语言：跟随系统，或固定为简体中文 / 繁體中文 / English / 日本語 / 한국어。
 ///
-/// 跟随系统时：系统语言为中文（含繁体）显示简体中文，其他语言显示英文。
+/// 跟随系统时：按系统语言列表匹配支持的语言（`zh_TW`、`zh_HK`、`zh_MO` 匹配繁體中文），
+/// 均不支持时回退为英文。
 class LocaleProvider extends ChangeNotifier with WidgetsBindingObserver {
   LocaleProvider() {
     WidgetsBinding.instance.addObserver(this);
   }
 
   static const String _key = 'app_language';
+  static const Set<String> _traditionalChineseRegions = {'TW', 'HK', 'MO'};
 
   AppLanguage _language = AppLanguage.system;
 
@@ -55,9 +69,24 @@ class LocaleProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// 当前界面语言的文案，用于没有 BuildContext 的地方（例如预约通知）。
   AppLocalizations get strings => lookupAppLocalizations(effectiveLocale);
 
-  /// 按系统的语言偏好列表选出支持的语言（与 MaterialApp 的默认规则一致）。
-  static Locale resolve(List<Locale> preferred) =>
-      basicLocaleListResolution(preferred, AppLocalizations.supportedLocales);
+  static Locale _normalize(Locale locale) {
+    if (locale.languageCode == 'zh' &&
+        locale.scriptCode == null &&
+        _traditionalChineseRegions.contains(locale.countryCode)) {
+      return Locale.fromSubtags(
+        languageCode: 'zh',
+        scriptCode: 'Hant',
+        countryCode: locale.countryCode,
+      );
+    }
+    return locale;
+  }
+
+  /// 按系统的语言偏好列表选出支持的语言（未带文字子标签的港澳台地区归一为 `zh_Hant`）。
+  static Locale resolve(List<Locale> preferred) => basicLocaleListResolution(
+    preferred.map(_normalize).toList(),
+    AppLocalizations.supportedLocales,
+  );
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();

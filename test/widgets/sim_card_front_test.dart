@@ -46,11 +46,32 @@ void main() {
     expect(find.text('已过期'), findsOneWidget);
   });
 
-  testWidgets('英文界面显示英文文案', (tester) async {
+  testWidgets('英文、繁体中文、日文与韩文界面显示对应文案且不溢出', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
     await _pump(tester, _rolling(daysSinceUse: 40), locale: const Locale('en'));
     expect(find.text('Mark as used'), findsOneWidget);
     expect(find.text('Expired'), findsOneWidget);
     expect(find.textContaining('Expired 10 days ago'), findsOneWidget);
+
+    await _pump(
+      tester,
+      _rolling(daysSinceUse: 40),
+      locale: const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+    );
+    expect(find.text('我已使用'), findsOneWidget);
+    expect(find.text('已過期'), findsOneWidget);
+
+    await _pump(tester, _rolling(daysSinceUse: 40), locale: const Locale('ja'));
+    expect(find.text('利用を記録'), findsOneWidget);
+    expect(find.text('期限切れ'), findsOneWidget);
+
+    await _pump(tester, _rolling(daysSinceUse: 40), locale: const Locale('ko'));
+    expect(find.text('사용 완료 표시'), findsOneWidget);
+    expect(find.text('만료됨'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('距到期较远时不在正面显示「我已使用」', (tester) async {

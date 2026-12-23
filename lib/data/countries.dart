@@ -1,4 +1,4 @@
-/// 国家/地区数据：ISO 代码 → 中文 / 英文名称
+/// 国家/地区数据：ISO 代码 → 各界面语言名称
 /// emoji 国旗通过 countryCodeToEmoji() 计算，无需硬编码
 class CountryData {
   CountryData._();
@@ -12,16 +12,29 @@ class CountryData {
     );
   }
 
-  /// 国家/地区名称：界面语言为中文时用中文名，否则用英文名。未收录的代码原样显示。
+  static Map<String, String> _mapForLocale(String localeName) {
+    if (localeName.startsWith('zh_Hant') ||
+        localeName.startsWith('zh-Hant') ||
+        localeName == 'zh_TW' ||
+        localeName == 'zh_HK' ||
+        localeName == 'zh_MO') {
+      return countriesZhHant;
+    }
+    if (localeName.startsWith('zh')) return countries;
+    if (localeName.startsWith('ja')) return countriesJa;
+    if (localeName.startsWith('ko')) return countriesKo;
+    return countriesEn;
+  }
+
+  /// 国家/地区名称：按界面语言标识返回对应名称；未收录的代码原样显示。
   static String name(String countryCode, String languageCode) =>
-      (languageCode == 'zh' ? countries : countriesEn)[countryCode] ??
-      countryCode;
+      _mapForLocale(languageCode)[countryCode] ?? countryCode;
 
   /// 国家显示文本：emoji 国旗 + 名称。
   static String displayName(String countryCode, String languageCode) =>
       '${countryCodeToEmoji(countryCode)} ${name(countryCode, languageCode)}';
 
-  /// 常用国家/地区列表（按使用频率排序）
+  /// 常用国家/地区列表（简体中文，按使用频率排序）
   static const Map<String, String> countries = {
     // 东亚
     'CN': '中国大陆',
@@ -117,6 +130,85 @@ class CountryData {
     'TZ': '坦桑尼亚',
   };
 
+  /// 繁体中文名称（与 [countries] 的代码一一对应）。
+  static const Map<String, String> countriesZhHant = {
+    'CN': '中國大陸',
+    'HK': '中國香港',
+    'MO': '中國澳門',
+    'TW': '中國台灣',
+    'JP': '日本',
+    'KR': '韓國',
+    'MN': '蒙古',
+    'SG': '新加坡',
+    'MY': '馬來西亞',
+    'TH': '泰國',
+    'VN': '越南',
+    'PH': '菲律賓',
+    'ID': '印尼',
+    'MM': '緬甸',
+    'KH': '柬埔寨',
+    'LA': '寮國',
+    'BN': '汶萊',
+    'IN': '印度',
+    'PK': '巴基斯坦',
+    'BD': '孟加拉',
+    'LK': '斯里蘭卡',
+    'NP': '尼泊爾',
+    'AE': '阿聯酋',
+    'SA': '沙烏地阿拉伯',
+    'TR': '土耳其',
+    'IL': '以色列',
+    'QA': '卡達',
+    'KW': '科威特',
+    'BH': '巴林',
+    'OM': '阿曼',
+    'JO': '約旦',
+    'IQ': '伊拉克',
+    'US': '美國',
+    'CA': '加拿大',
+    'MX': '墨西哥',
+    'GB': '英國',
+    'DE': '德國',
+    'FR': '法國',
+    'IT': '義大利',
+    'ES': '西班牙',
+    'NL': '荷蘭',
+    'BE': '比利時',
+    'SE': '瑞典',
+    'NO': '挪威',
+    'DK': '丹麥',
+    'FI': '芬蘭',
+    'CH': '瑞士',
+    'AT': '奧地利',
+    'PT': '葡萄牙',
+    'IE': '愛爾蘭',
+    'PL': '波蘭',
+    'CZ': '捷克',
+    'GR': '希臘',
+    'HU': '匈牙利',
+    'RO': '羅馬尼亞',
+    'RU': '俄羅斯',
+    'UA': '烏克蘭',
+    'IS': '冰島',
+    'LU': '盧森堡',
+    'AU': '澳洲',
+    'NZ': '紐西蘭',
+    'BR': '巴西',
+    'AR': '阿根廷',
+    'CL': '智利',
+    'CO': '哥倫比亞',
+    'PE': '秘魯',
+    'ZA': '南非',
+    'EG': '埃及',
+    'NG': '奈及利亞',
+    'KE': '肯亞',
+    'MA': '摩洛哥',
+    'TN': '突尼西亞',
+    'ET': '衣索比亞',
+    'GH': '迦納',
+    'TZ': '坦尚尼亞',
+  };
+
   /// 英文名称（与 [countries] 的代码一一对应）。
   static const Map<String, String> countriesEn = {
     'CN': 'Mainland China',
@@ -196,15 +288,179 @@ class CountryData {
     'TZ': 'Tanzania',
   };
 
-  /// 搜索国家/地区：代码、中文名与英文名都参与匹配（不区分大小写）。
+  /// 日文名称（与 [countries] 的代码一一对应）。
+  static const Map<String, String> countriesJa = {
+    'CN': '中国本土',
+    'HK': '中国香港',
+    'MO': '中国マカオ',
+    'TW': '中国台湾',
+    'JP': '日本',
+    'KR': '韓国',
+    'MN': 'モンゴル',
+    'SG': 'シンガポール',
+    'MY': 'マレーシア',
+    'TH': 'タイ',
+    'VN': 'ベトナム',
+    'PH': 'フィリピン',
+    'ID': 'インドネシア',
+    'MM': 'ミャンマー',
+    'KH': 'カンボジア',
+    'LA': 'ラオス',
+    'BN': 'ブルネイ',
+    'IN': 'インド',
+    'PK': 'パキスタン',
+    'BD': 'バングラデシュ',
+    'LK': 'スリランカ',
+    'NP': 'ネパール',
+    'AE': 'アラブ首長国連邦',
+    'SA': 'サウジアラビア',
+    'TR': 'トルコ',
+    'IL': 'イスラエル',
+    'QA': 'カタール',
+    'KW': 'クウェート',
+    'BH': 'バーレーン',
+    'OM': 'オマーン',
+    'JO': 'ヨルダン',
+    'IQ': 'イラク',
+    'US': 'アメリカ',
+    'CA': 'カナダ',
+    'MX': 'メキシコ',
+    'GB': 'イギリス',
+    'DE': 'ドイツ',
+    'FR': 'フランス',
+    'IT': 'イタリア',
+    'ES': 'スペイン',
+    'NL': 'オランダ',
+    'BE': 'ベルギー',
+    'SE': 'スウェーデン',
+    'NO': 'ノルウェー',
+    'DK': 'デンマーク',
+    'FI': 'フィンランド',
+    'CH': 'スイス',
+    'AT': 'オーストリア',
+    'PT': 'ポルトガル',
+    'IE': 'アイルランド',
+    'PL': 'ポーランド',
+    'CZ': 'チェコ',
+    'GR': 'ギリシャ',
+    'HU': 'ハンガリー',
+    'RO': 'ルーマニア',
+    'RU': 'ロシア',
+    'UA': 'ウクライナ',
+    'IS': 'アイスランド',
+    'LU': 'ルクセンブルク',
+    'AU': 'オーストラリア',
+    'NZ': 'ニュージーランド',
+    'BR': 'ブラジル',
+    'AR': 'アルゼンチン',
+    'CL': 'チリ',
+    'CO': 'コロンビア',
+    'PE': 'ペルー',
+    'ZA': '南アフリカ',
+    'EG': 'エジプト',
+    'NG': 'ナイジェリア',
+    'KE': 'ケニア',
+    'MA': 'モロッコ',
+    'TN': 'チュニジア',
+    'ET': 'エチオピア',
+    'GH': 'ガーナ',
+    'TZ': 'タンザニア',
+  };
+
+  /// 韩文名称（与 [countries] 的代码一一对应）。
+  static const Map<String, String> countriesKo = {
+    'CN': '중국 본토',
+    'HK': '중국 홍콩',
+    'MO': '중국 마카오',
+    'TW': '중국 대만',
+    'JP': '일본',
+    'KR': '대한민국',
+    'MN': '몽골',
+    'SG': '싱가포르',
+    'MY': '말레이시아',
+    'TH': '태국',
+    'VN': '베트남',
+    'PH': '필리핀',
+    'ID': '인도네시아',
+    'MM': '미얀마',
+    'KH': '캄보디아',
+    'LA': '라오스',
+    'BN': '브루나이',
+    'IN': '인도',
+    'PK': '파키스탄',
+    'BD': '방글라데시',
+    'LK': '스리랑카',
+    'NP': '네팔',
+    'AE': '아랍에미리트',
+    'SA': '사우디아라비아',
+    'TR': '튀르키예',
+    'IL': '이스라엘',
+    'QA': '카타르',
+    'KW': '쿠웨이트',
+    'BH': '바레인',
+    'OM': '오만',
+    'JO': '요르단',
+    'IQ': '이라크',
+    'US': '미국',
+    'CA': '캐나다',
+    'MX': '멕시코',
+    'GB': '영국',
+    'DE': '독일',
+    'FR': '프랑스',
+    'IT': '이탈리아',
+    'ES': '스페인',
+    'NL': '네덜란드',
+    'BE': '벨기에',
+    'SE': '스웨덴',
+    'NO': '노르웨이',
+    'DK': '덴마크',
+    'FI': '핀란드',
+    'CH': '스위스',
+    'AT': '오스트리아',
+    'PT': '포르투갈',
+    'IE': '아일랜드',
+    'PL': '폴란드',
+    'CZ': '체코',
+    'GR': '그리스',
+    'HU': '헝가리',
+    'RO': '루마니아',
+    'RU': '러시아',
+    'UA': '우크라이나',
+    'IS': '아이슬란드',
+    'LU': '룩셈부르크',
+    'AU': '호주',
+    'NZ': '뉴질랜드',
+    'BR': '브라질',
+    'AR': '아르헨티나',
+    'CL': '칠레',
+    'CO': '콜롬비아',
+    'PE': '페루',
+    'ZA': '남아프리카 공화국',
+    'EG': '이집트',
+    'NG': '나이지리아',
+    'KE': '케냐',
+    'MA': '모로코',
+    'TN': '튀니지',
+    'ET': '에티오피아',
+    'GH': '가나',
+    'TZ': '탄자니아',
+  };
+
+  /// 指定国家/地区的代码或任一语言名称是否包含 [lowerQuery]（需已转小写）。
+  static bool matchesSearch(String countryCode, String lowerQuery) =>
+      countryCode.toLowerCase().contains(lowerQuery) ||
+      (countries[countryCode]?.toLowerCase().contains(lowerQuery) ?? false) ||
+      (countriesZhHant[countryCode]?.toLowerCase().contains(lowerQuery) ??
+          false) ||
+      (countriesEn[countryCode]?.toLowerCase().contains(lowerQuery) ?? false) ||
+      (countriesJa[countryCode]?.toLowerCase().contains(lowerQuery) ?? false) ||
+      (countriesKo[countryCode]?.toLowerCase().contains(lowerQuery) ?? false);
+
+  /// 搜索国家/地区：代码与各语言名称都参与匹配（不区分大小写）。
   /// 返回匹配的代码，顺序与 [countries] 一致。
   static List<String> search(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return countries.keys.toList();
-    return countries.keys.where((code) {
-      return code.toLowerCase().contains(q) ||
-          countries[code]!.toLowerCase().contains(q) ||
-          (countriesEn[code]?.toLowerCase().contains(q) ?? false);
-    }).toList();
+    return countries.keys.where((code) => matchesSearch(code, q)).toList();
   }
 }

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>完全离线的 SIM 卡与 eSIM 信息管理应用</strong><br>
-  简体中文 · English<br>
+  简体中文 · 繁體中文 · English · 日本語 · 한국어<br>
   Apple Wallet 风格的卡片交互，为多卡用户、海外保号卡玩家和 eSIM 爱好者打造。
 </p>
 
@@ -36,8 +36,8 @@
 - 🗃️ **归档**：暂时不用的卡可以归档，之后恢复或彻底删除。
 - 🔒 **应用锁与防窥**：用指纹、面容或设备密码解锁；离开应用超过设定时间（立即 / 30 秒 / 1 分钟 / 5 分钟）后自动重新上锁，锁屏覆盖所有页面和弹窗；「防窥保护」在最近任务中隐藏应用内容；ICCID、eSIM 激活码与确认码默认打码显示，点击眼睛图标才显示完整内容。
 - 💾 **加密备份与恢复**：导出时默认用密码加密（AES-256-GCM），保存到文件或分享；导入前可预览内容并选择如何处理重复的卡片；兼容 1.x 与 2.0 导出的备份。
-- 🌐 **中英文界面**：跟随系统语言，也可以在设置中固定为简体中文或 English。
-- 🌙 **深浅色主题**：浅色米白（#FAF8F5）、深色深灰（#1C1C1E），可跟随系统；适配大字体和系统「移除动画」设置。
+- 🌐 **多语言界面**：支持简体中文、繁體中文、English、日本語、한국어，默认跟随系统语言，也可以在设置中手动指定。
+- 🌙 **深浅色主题与系统融合**：浅色米白（#FAF8F5）、深色深灰（#1C1C1E），可跟随系统；支持 Android 自适应图标与 Android 13+ 单色主题图标；适配大字体和系统「移除动画」设置。
 
 ---
 
@@ -134,13 +134,13 @@ apksigner verify --print-certs SIMer-v<版本>-arm64-v8a.apk
 
 ```text
 SIMer/
-├── android/              # Android 工程：签名配置、正式版去除网络权限的清单
+├── android/              # Android 工程：签名配置、自适应/主题图标、正式版去除网络权限的清单
 ├── assets/fonts/         # 内置字体（Inter、Roboto Mono）及其 OFL 许可证
-├── docs/                 # README 图片与发布流程（RELEASING.md）
+├── docs/                 # README 图片、分层应用图标 SVG 与发布流程（RELEASING.md）
 ├── lib/
 │   ├── data/             # 预置运营商与国家/地区数据
 │   ├── database/         # SQLite 数据库、迁移与备份导入
-│   ├── l10n/             # 界面文案（app_zh.arb 为模板、app_en.arb）与生成的代码
+│   ├── l10n/             # 界面文案（app_zh.arb 为模板，含繁中/英/日/韩 .arb）与生成的代码
 │   ├── models/           # 领域模型（SimCard、CalendarDate、FeatureSet、Tag、Carrier 等）
 │   ├── providers/        # 状态管理（卡片、筛选、主题、语言、应用锁、提醒）
 │   ├── screens/          # 页面：首页、添加/编辑表单（sim_form/）、扫码、设置、标签、归档、锁屏
@@ -185,7 +185,7 @@ flutter test
 flutter test integration_test
 ```
 
-修改界面文字时，编辑 `lib/l10n/app_zh.arb`（模板）和 `lib/l10n/app_en.arb`，然后运行 `flutter gen-l10n` 并把生成的代码一起提交。
+修改界面文字时，同步编辑 `lib/l10n/app_zh.arb`（模板）及各语言的 `.arb` 文件（`app_zh_Hant.arb`、`app_en.arb`、`app_ja.arb`、`app_ko.arb`），然后运行 `flutter gen-l10n` 并把生成的代码一起提交。
 
 ### 构建安装包
 
@@ -208,8 +208,6 @@ flutter build apk --release --split-per-abi
 
 ## 📝 待办 (TODO)
 
-- [ ] **自适应图标与主题图标**：现在的图标是一张不分层的图片，Android 8.0 及以上的部分桌面会把它缩小后放进白色底板，Android 13 起的主题图标（随壁纸配色的单色图标）也无法使用。需要分层素材（透明背景的前景图加背景色，最好是 SVG），或重新设计一个矢量图标。
-- [ ] **繁体中文界面**：增加 `lib/l10n/app_zh_Hant.arb`；目前繁体中文系统显示简体中文。
 - [ ] **复核国家/地区的英文名称**：英文界面中的国家/地区名称是按中文界面的叫法逐一对应翻译的（例如「中国大陆」→ Mainland China），需要再确认一遍。
 - [ ] **升级 Gradle 与 Android Gradle 插件**（目前为 Gradle 9.1.0、AGP 9.0.1）：计划随下次升级 Flutter 一起进行。
 - [ ] **数据库加密（SQLCipher）**：待评估。系统的文件级加密、应用沙盒、禁用系统备份和应用锁已覆盖常见风险，再加密数据库的收益有限，还会让安装包明显变大，并需要迁移现有数据。

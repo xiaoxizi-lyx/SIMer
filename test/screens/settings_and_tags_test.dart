@@ -47,6 +47,8 @@ void main() {
     child: Consumer<LocaleProvider>(
       builder: (_, l, _) => MaterialApp(
         locale: l.locale,
+        localeListResolutionCallback: (locales, _) =>
+            LocaleProvider.resolve(locales ?? const []),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: home,
@@ -54,7 +56,7 @@ void main() {
     ),
   );
 
-  testWidgets('设置页渲染无异常，可以切换语言与「隐藏敏感信息」', (tester) async {
+  testWidgets('设置页渲染无异常，可以切换五种语言与「隐藏敏感信息」', (tester) async {
     tester.view.physicalSize = const Size(1080, 6000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -74,7 +76,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('设置'), findsOneWidget);
 
+    // 依次切换到繁体中文、日文、韩文、英文
     await tester.tap(find.text('语言 / Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('繁體中文'));
+    await tester.pumpAndSettle();
+    expect(locale.language, AppLanguage.zhHant);
+    expect(find.text('設定'), findsOneWidget);
+
+    await tester.tap(find.text('語言 / Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('日本語'));
+    await tester.pumpAndSettle();
+    expect(locale.language, AppLanguage.ja);
+    expect(find.text('アプリロック'), findsOneWidget);
+
+    await tester.tap(find.text('言語 / Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('한국어'));
+    await tester.pumpAndSettle();
+    expect(locale.language, AppLanguage.ko);
+    expect(find.text('설정'), findsOneWidget);
+
+    await tester.tap(find.text('언어 / Language'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();

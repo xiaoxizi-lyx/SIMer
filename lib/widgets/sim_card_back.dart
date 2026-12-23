@@ -580,7 +580,11 @@ class _InfoRowState extends State<_InfoRow> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: l.localeName == 'zh' ? 72 : 112,
+            width: switch (l.localeName) {
+              final s when s.startsWith('zh') => 72,
+              final s when s.startsWith('ja') || s.startsWith('ko') => 88,
+              _ => 112,
+            },
             child: Text(
               widget.label,
               style: TextStyle(fontSize: 12, color: widget.secondaryColor),
