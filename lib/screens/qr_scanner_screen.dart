@@ -28,13 +28,18 @@ class QrScannerScreen extends StatefulWidget {
   State<QrScannerScreen> createState() => _QrScannerScreenState();
 }
 
-class _QrScannerScreenState extends State<QrScannerScreen> {
+class _QrScannerScreenState extends State<QrScannerScreen>
+    with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController(
     formats: const [BarcodeFormat.qrCode],
   );
+  final ScrollController _errorScrollController = ScrollController();
 
   /// 结果弹窗打开或正在识别图片时，忽略相机的识别结果。
   bool _busy = false;
+
+  /// 点击「前往设置」后置为 true，回到前台时重试一次启动相机。
+  bool _retryCameraOnResume = false;
 
   /// 最近一次被拒绝的内容，避免对同一个非激活码二维码反复提示。
   String? _lastRejected;
@@ -47,10 +52,47 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   bool _layoutSyncScheduled = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _hintTimer?.cancel();
+    _errorScrollController.dispose();
     unawaited(_controller.dispose());
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_retryCameraOnResume) return;
+    _retryCameraOnResume = false;
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+    final scannerState = _controller.value;
+    if (scannerState.isRunning ||
+        scannerState.isStarting ||
+        scannerState.error == null) {
+      return;
+    }
+    unawaited(_retryStartCamera());
+  }
+
+  void _openAppSettings() {
+    _retryCameraOnResume = true;
+    unawaited(PlatformService.openAppSettings());
+  }
+
+  Future<void> _retryStartCamera() async {
+    try {
+      await _controller.start();
+    } on Exception catch (e) {
+      debugPrint('重试启动相机失败: $e');
+    }
   }
 
   void _handleLayout(Rect window, bool needsCompact, Object layoutSignature) {
@@ -170,17 +212,19 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     return ColoredBox(
       color: Colors.black,
       child: SafeArea(
-        child: Column(
-          children: [
-            _buildTopBar(context),
-            Expanded(child: _buildError(context, error)),
-            if (_hint != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-                child: _buildHint(),
-              ),
-            _buildBottomControls(compact: false, cameraAvailable: false),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final compact =
+                constraints.maxHeight < 420 + (textScale - 1).clamp(0, 2) * 120;
+            return Column(
+              children: [
+                _buildTopBar(context),
+                Expanded(child: _buildError(context, error)),
+                _buildBottomControls(compact: compact, cameraAvailable: false),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -289,12 +333,15 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   Widget _buildError(BuildContext context, MobileScannerException error) {
     final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
+    final hint = _hint;
     return Center(
       child: SingleChildScrollView(
+        controller: _errorScrollController,
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (hint != null) ...[_buildHint(), const SizedBox(height: 16)],
             Icon(
               denied
                   ? Icons.no_photography_rounded
@@ -319,7 +366,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             if (denied) ...[
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: PlatformService.openAppSettings,
+                onPressed: _openAppSettings,
                 child: Text(
                   context.l10n.scanOpenSettings,
                   textAlign: TextAlign.center,
@@ -426,6 +473,10 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     if (!mounted) return;
     _hintTimer?.cancel();
     setState(() => _hint = message);
+    if (_errorScrollController.hasClients &&
+        _errorScrollController.offset > 0) {
+      _errorScrollController.jumpTo(0);
+    }
     _hintTimer = Timer(const Duration(seconds: 3), () {
       if (mounted) setState(() => _hint = null);
     });

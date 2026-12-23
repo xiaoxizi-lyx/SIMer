@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,11 +57,17 @@ class _FakeScanner extends MobileScannerPlatform {
 class _DeniedScanner extends _FakeScanner {
   _DeniedScanner() : super(null);
 
+  bool granted = false;
+  int startCount = 0;
+
   @override
-  Future<MobileScannerViewAttributes> start(StartOptions options) async =>
-      throw const MobileScannerException(
-        errorCode: MobileScannerErrorCode.permissionDenied,
-      );
+  Future<MobileScannerViewAttributes> start(StartOptions options) async {
+    startCount++;
+    if (granted) return super.start(options);
+    throw const MobileScannerException(
+      errorCode: MobileScannerErrorCode.permissionDenied,
+    );
+  }
 }
 
 Future<_FakeScanner> _showScanner(
@@ -109,6 +117,124 @@ Future<_FakeScanner> _showScanner(
 }
 
 void main() {
+  testWidgets('拒绝相机权限后粘贴不完整的激活码，错误提示不应挤出粘贴按钮', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') return {'text': r'LPA:1$'};
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await _showScanner(
+      tester,
+      width: 360,
+      height: 400,
+      scale: 2,
+      topInset: 24,
+      bottomInset: 24,
+      denied: true,
+    );
+    final paste = find.byIcon(Icons.content_paste_rounded);
+    expect(paste.hitTestable(), findsOneWidget);
+    await tester.tap(paste);
+    await tester.pumpAndSettle();
+    final error = tester.takeException();
+    final visible = paste.hitTestable().evaluate().isNotEmpty;
+    final l = lookupAppLocalizations(const Locale('ja'));
+    expect(find.text(l.qrErrorIncomplete), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(paste.hitTestable(), findsOneWidget);
+    expect(error, isNull);
+    expect(visible, isTrue);
+  });
+
+  testWidgets('在设置中授予相机权限后返回原页面可继续扫码', (tester) async {
+    const channel = MethodChannel('io.github.xiaoxizi_lyx.simer/platform');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var openedSettings = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'openAppSettings') openedSettings = true;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final scanner = await _showScanner(tester, height: 800, denied: true);
+    final l = lookupAppLocalizations(const Locale('ja'));
+    expect(find.text(l.scanPermissionDenied), findsOneWidget);
+    await tester.tap(find.text(l.scanOpenSettings));
+    await tester.pump();
+    expect(openedSettings, isTrue);
+
+    final lifecycle = tester.binding.handleAppLifecycleStateChanged;
+    lifecycle(AppLifecycleState.inactive);
+    lifecycle(AppLifecycleState.hidden);
+    lifecycle(AppLifecycleState.paused);
+    (scanner as _DeniedScanner).granted = true;
+    lifecycle(AppLifecycleState.hidden);
+    lifecycle(AppLifecycleState.inactive);
+    lifecycle(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text(l.scanPermissionDenied), findsNothing);
+    expect(
+      tester
+          .widget<MobileScanner>(find.byType(MobileScanner))
+          .controller!
+          .value
+          .isRunning,
+      isTrue,
+    );
+  });
+
+  testWidgets('未跳转设置或返回后仍无权限时不会重复启动相机', (tester) async {
+    const channel = MethodChannel('io.github.xiaoxizi_lyx.simer/platform');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final scanner =
+        await _showScanner(tester, height: 800, denied: true) as _DeniedScanner;
+    final l = lookupAppLocalizations(const Locale('ja'));
+    final lifecycle = tester.binding.handleAppLifecycleStateChanged;
+    expect(scanner.startCount, 1);
+
+    // 未点击前往设置直接切后台再返回，不应重试启动
+    lifecycle(AppLifecycleState.paused);
+    lifecycle(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(scanner.startCount, 1);
+
+    // 点击前往设置但仍未授权，返回后仅重试一次
+    await tester.tap(find.text(l.scanOpenSettings));
+    await tester.pump();
+    lifecycle(AppLifecycleState.paused);
+    lifecycle(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(scanner.startCount, 2);
+    expect(find.text(l.scanPermissionDenied), findsOneWidget);
+
+    // 再次切后台返回，不应再次重试
+    lifecycle(AppLifecycleState.paused);
+    lifecycle(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(scanner.startCount, 2);
+
+    // 扫码页被其他页面遮挡时返回前台，不应启动相机
+    await tester.tap(find.text(l.scanOpenSettings));
+    await tester.pump();
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      nav.push(
+        MaterialPageRoute<void>(builder: (_) => const SizedBox.shrink()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    scanner.granted = true;
+    lifecycle(AppLifecycleState.paused);
+    lifecycle(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(scanner.startCount, 2);
+  });
+
   testWidgets('日语扫码结果含 OID 和确认码提示时可以点到确认按钮 (360×720dp)', (tester) async {
     await _showScanner(
       tester,
