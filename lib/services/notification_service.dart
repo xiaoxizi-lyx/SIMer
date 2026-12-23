@@ -26,7 +26,7 @@ abstract final class NotificationService {
           channelDescription: l.notificationChannelDescription,
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
+          icon: 'ic_notification',
         ),
       );
 
@@ -43,7 +43,7 @@ abstract final class NotificationService {
   static Future<void> initialize() async {
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_notification'),
       ),
       onDidReceiveNotificationResponse: (response) {
         final uuid = response.payload;
