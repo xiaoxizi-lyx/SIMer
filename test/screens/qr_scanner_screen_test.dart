@@ -51,6 +51,8 @@ class _FakeScanner extends MobileScannerPlatform {
 Future<void> _showScanner(
   WidgetTester tester, {
   required double height,
+  double width = 360,
+  double bottomInset = 0,
   double scale = 1,
   String? code,
 }) async {
@@ -58,7 +60,9 @@ Future<void> _showScanner(
   MobileScannerPlatform.instance = _FakeScanner(code);
   addTearDown(() => MobileScannerPlatform.instance = original);
   tester.view.devicePixelRatio = 3;
-  tester.view.physicalSize = Size(1080, height * 3);
+  tester.view.physicalSize = Size(width * 3, height * 3);
+  tester.view.padding = FakeViewPadding(bottom: bottomInset * 3);
+  tester.view.viewPadding = FakeViewPadding(bottom: bottomInset * 3);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
@@ -103,4 +107,55 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final (width, height, scale, inset) in const [
+    (320.0, 568.0, 1.0, 24.0),
+    (360.0, 640.0, 1.6, 0.0),
+    (320.0, 568.0, 1.6, 24.0),
+  ]) {
+    testWidgets('日语扫码提示、取景框与工具栏不重叠 ($width × ${height}dp, ${scale}x)', (
+      tester,
+    ) async {
+      await _showScanner(
+        tester,
+        width: width,
+        height: height,
+        scale: scale,
+        bottomInset: inset,
+      );
+      final l = lookupAppLocalizations(const Locale('ja'));
+      final title = tester.getRect(find.text(l.scanTitle));
+      final hint = tester.getRect(find.text(l.scanHint));
+      final scanWindow = tester
+          .widget<MobileScanner>(find.byType(MobileScanner))
+          .scanWindow;
+
+      expect(scanWindow, isNotNull);
+      expect(scanWindow!.isEmpty, isFalse);
+      expect(title.bottom, lessThanOrEqualTo(scanWindow.top));
+      expect(scanWindow.bottom, lessThanOrEqualTo(hint.top));
+
+      for (final icon in [
+        Icons.flash_off_rounded,
+        Icons.photo_library_rounded,
+        Icons.content_paste_rounded,
+        Icons.cameraswitch_rounded,
+      ]) {
+        final finder = find.byIcon(icon);
+        final button = tester.getRect(finder);
+        expect(
+          hint.overlaps(button),
+          isFalse,
+          reason: '提示区域 $hint 与按钮 $button 相交',
+        );
+        expect(
+          hint.bottom,
+          lessThanOrEqualTo(button.top),
+          reason: '提示底部 ${hint.bottom} 应在按钮顶部 ${button.top} 之上',
+        );
+        expect(finder.hitTestable(), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

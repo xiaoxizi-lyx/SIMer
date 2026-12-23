@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +40,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   String? _lastRejected;
   String? _hint;
   Timer? _hintTimer;
+  final _ScanWindowHolder _scanWindowHolder = _ScanWindowHolder();
+  Rect? _scanWindow;
+  bool _scanWindowUpdateScheduled = false;
 
   @override
   void dispose() {
@@ -47,49 +51,64 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     super.dispose();
   }
 
+  void _handleScanWindowLayout(Rect window) {
+    _scanWindowHolder.window = window;
+    if (_scanWindow == window || _scanWindowUpdateScheduled) return;
+    _scanWindowUpdateScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scanWindowUpdateScheduled = false;
+      if (!mounted || _scanWindow == _scanWindowHolder.window) return;
+      setState(() => _scanWindow = _scanWindowHolder.window);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final safePadding = MediaQuery.paddingOf(context);
     return Scaffold(
       backgroundColor: Colors.black,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final size = constraints.maxWidth * 0.7;
-            final scanWindow = Rect.fromCenter(
-              center: Offset(
-                constraints.maxWidth / 2,
-                constraints.maxHeight / 2 - 40,
+        child: Stack(
+          children: [
+            MobileScanner(
+              controller: _controller,
+              scanWindow: _scanWindow,
+              onDetect: _onDetect,
+              errorBuilder: _buildError,
+            ),
+            CustomMultiChildLayout(
+              delegate: _ScannerLayoutDelegate(
+                padding: safePadding,
+                onScanWindow: _handleScanWindowLayout,
               ),
-              width: size,
-              height: size,
-            );
-            return Stack(
               children: [
-                MobileScanner(
-                  controller: _controller,
-                  scanWindow: scanWindow,
-                  onDetect: _onDetect,
-                  errorBuilder: _buildError,
-                ),
-                Positioned.fill(
+                LayoutId(
+                  id: _ScannerSlot.overlay,
                   child: IgnorePointer(
                     child: CustomPaint(
-                      painter: _ScanOverlayPainter(scanWindow),
+                      painter: _ScanOverlayPainter(
+                        _scanWindowHolder,
+                        _scanWindow,
+                      ),
                     ),
                   ),
                 ),
-                Positioned(
-                  top: scanWindow.bottom + 24,
-                  left: 24,
-                  right: 24,
-                  child: _buildHint(),
+                LayoutId(id: _ScannerSlot.topBar, child: _buildTopBar(context)),
+                LayoutId(
+                  id: _ScannerSlot.hint,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: _buildHint(),
+                  ),
                 ),
-                _buildTopBar(context),
-                _buildBottomControls(),
+                LayoutId(
+                  id: _ScannerSlot.controls,
+                  child: _buildBottomControls(),
+                ),
               ],
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
@@ -115,80 +134,71 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   }
 
   Widget _buildTopBar(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          children: [
-            IconButton(
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
-              tooltip: context.l10n.commonClose,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            Expanded(
-              child: Text(
-                context.l10n.scanTitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.close_rounded, color: Colors.white),
+            tooltip: context.l10n.commonClose,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          Expanded(
+            child: Text(
+              context.l10n.scanTitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
               ),
             ),
-            const SizedBox(width: 48), // 与左侧按钮对称
-          ],
-        ),
+          ),
+          const SizedBox(width: 48), // 与左侧按钮对称
+        ],
       ),
     );
   }
 
   Widget _buildBottomControls() {
-    return Positioned(
-      bottom: 0,
-      left: 0,
-      right: 0,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Wrap(
-            alignment: WrapAlignment.spaceEvenly,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ValueListenableBuilder<MobileScannerState>(
-                valueListenable: _controller,
-                builder: (context, state, _) {
-                  final torch = state.torchState;
-                  return _ControlButton(
-                    icon: torch == TorchState.on
-                        ? Icons.flash_on_rounded
-                        : Icons.flash_off_rounded,
-                    label: context.l10n.scanTorch,
-                    onTap: torch == TorchState.unavailable
-                        ? null
-                        : _controller.toggleTorch,
-                  );
-                },
-              ),
-              _ControlButton(
-                icon: Icons.photo_library_rounded,
-                label: context.l10n.scanFromImage,
-                onTap: _scanImage,
-              ),
-              _ControlButton(
-                icon: Icons.content_paste_rounded,
-                label: context.l10n.scanPaste,
-                onTap: _pasteActivationCode,
-              ),
-              _ControlButton(
-                icon: Icons.cameraswitch_rounded,
-                label: context.l10n.scanSwitchCamera,
-                onTap: _controller.switchCamera,
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Wrap(
+        alignment: WrapAlignment.spaceEvenly,
+        spacing: 4,
+        runSpacing: 8,
+        children: [
+          ValueListenableBuilder<MobileScannerState>(
+            valueListenable: _controller,
+            builder: (context, state, _) {
+              final torch = state.torchState;
+              return _ControlButton(
+                icon: torch == TorchState.on
+                    ? Icons.flash_on_rounded
+                    : Icons.flash_off_rounded,
+                label: context.l10n.scanTorch,
+                onTap: torch == TorchState.unavailable
+                    ? null
+                    : _controller.toggleTorch,
+              );
+            },
           ),
-        ),
+          _ControlButton(
+            icon: Icons.photo_library_rounded,
+            label: context.l10n.scanFromImage,
+            onTap: _scanImage,
+          ),
+          _ControlButton(
+            icon: Icons.content_paste_rounded,
+            label: context.l10n.scanPaste,
+            onTap: _pasteActivationCode,
+          ),
+          _ControlButton(
+            icon: Icons.cameraswitch_rounded,
+            label: context.l10n.scanSwitchCamera,
+            onTap: _controller.switchCamera,
+          ),
+        ],
       ),
     );
   }
@@ -482,14 +492,119 @@ class _ControlButton extends StatelessWidget {
   }
 }
 
+enum _ScannerSlot { overlay, topBar, hint, controls }
+
+class _ScanWindowHolder {
+  Rect window = Rect.zero;
+}
+
+/// 统一协调顶栏、取景框、提示文字与底部工具栏的纵向位置：
+/// 优先为顶栏、提示文字和工具栏留足空间，必要时自动上移或缩小取景框，
+/// 保证工具栏换行或字号放大时不会与提示文字重叠。
+class _ScannerLayoutDelegate extends MultiChildLayoutDelegate {
+  _ScannerLayoutDelegate({required this.padding, required this.onScanWindow});
+
+  final EdgeInsets padding;
+  final ValueChanged<Rect> onScanWindow;
+
+  static const double _topGap = 12;
+  static const double _hintGap = 20;
+  static const double _bottomGap = 16;
+
+  @override
+  void performLayout(Size size) {
+    final safeLeft = padding.left;
+    final safeTop = padding.top;
+    final safeWidth = math.max(0.0, size.width - padding.horizontal);
+    final safeHeight = math.max(0.0, size.height - padding.vertical);
+
+    final topSize = layoutChild(
+      _ScannerSlot.topBar,
+      BoxConstraints(
+        minWidth: safeWidth,
+        maxWidth: safeWidth,
+        maxHeight: safeHeight,
+      ),
+    );
+    positionChild(_ScannerSlot.topBar, Offset(safeLeft, safeTop));
+
+    final remainingAfterTop = math.max(0.0, safeHeight - topSize.height);
+    final controlsSize = layoutChild(
+      _ScannerSlot.controls,
+      BoxConstraints(
+        minWidth: safeWidth,
+        maxWidth: safeWidth,
+        maxHeight: remainingAfterTop,
+      ),
+    );
+    final controlsTop = size.height - padding.bottom - controlsSize.height;
+    positionChild(_ScannerSlot.controls, Offset(safeLeft, controlsTop));
+
+    final corridorTop = safeTop + topSize.height;
+    final corridorHeight = math.max(0.0, controlsTop - corridorTop);
+
+    final hintSize = layoutChild(
+      _ScannerSlot.hint,
+      BoxConstraints(
+        minWidth: safeWidth,
+        maxWidth: safeWidth,
+        maxHeight: corridorHeight,
+      ),
+    );
+
+    final maxWindowHeight = math.max(
+      0.0,
+      corridorHeight - _topGap - _hintGap - hintSize.height - _bottomGap,
+    );
+    final windowSide = math.min(safeWidth * 0.7, maxWindowHeight);
+
+    final Rect scanWindow;
+    final double hintTop;
+    if (windowSide > 0) {
+      final groupHeight = windowSide + _hintGap + hintSize.height;
+      final usableTop = corridorTop + _topGap;
+      final usableHeight = math.max(0.0, corridorHeight - _topGap - _bottomGap);
+      final slack = math.max(0.0, usableHeight - groupHeight);
+      final windowTop = usableTop + slack / 2;
+      scanWindow = Rect.fromLTWH(
+        safeLeft + (safeWidth - windowSide) / 2,
+        windowTop,
+        windowSide,
+        windowSide,
+      );
+      hintTop = windowTop + windowSide + _hintGap;
+    } else {
+      scanWindow = Rect.zero;
+      hintTop =
+          corridorTop + math.max(0.0, (corridorHeight - hintSize.height) / 2);
+    }
+
+    positionChild(_ScannerSlot.hint, Offset(safeLeft, hintTop));
+    onScanWindow(scanWindow);
+
+    layoutChild(_ScannerSlot.overlay, BoxConstraints.tight(size));
+    positionChild(_ScannerSlot.overlay, Offset.zero);
+  }
+
+  @override
+  bool shouldRelayout(_ScannerLayoutDelegate oldDelegate) =>
+      oldDelegate.padding != padding;
+}
+
 /// 扫描框外的半透明遮罩与边框。
 class _ScanOverlayPainter extends CustomPainter {
-  const _ScanOverlayPainter(this.window);
+  const _ScanOverlayPainter(this.holder, this.lastKnownWindow);
 
-  final Rect window;
+  final _ScanWindowHolder holder;
+  final Rect? lastKnownWindow;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final window = holder.window;
+    if (window.isEmpty) {
+      canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black54);
+      return;
+    }
     final hole = RRect.fromRectAndRadius(window, const Radius.circular(24));
     final mask = Path.combine(
       PathOperation.difference,
@@ -509,5 +624,6 @@ class _ScanOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScanOverlayPainter oldDelegate) =>
-      oldDelegate.window != window;
+      oldDelegate.lastKnownWindow != lastKnownWindow ||
+      oldDelegate.holder.window != lastKnownWindow;
 }
