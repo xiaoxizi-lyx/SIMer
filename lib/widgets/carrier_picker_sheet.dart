@@ -7,7 +7,7 @@ import '../models/carrier.dart';
 
 /// 运营商选择器底部弹窗。
 ///
-/// 当前国家/地区的运营商排在最前；搜索同时匹配运营商的中英文名称、代码与国家名称；
+/// 当前国家/地区的运营商排在最前；搜索同时匹配运营商的各语言名称、代码与国家名称；
 /// 输入的名称没有对应的预置运营商时，可直接作为自定义运营商使用。
 class CarrierPickerSheet extends StatefulWidget {
   const CarrierPickerSheet({super.key, this.countryCode});
@@ -33,6 +33,11 @@ class CarrierPickerSheet extends StatefulWidget {
 class _CarrierPickerSheetState extends State<CarrierPickerSheet> {
   String _query = '';
 
+  bool _hasExactName(String name) {
+    final lower = name.toLowerCase();
+    return CarrierData.carriers.any((carrier) => carrier.hasExactName(lower));
+  }
+
   List<Carrier> _results() {
     final query = _query.trim().toLowerCase();
     final matches = query.isEmpty
@@ -55,11 +60,6 @@ class _CarrierPickerSheetState extends State<CarrierPickerSheet> {
     final l = context.l10n;
     final results = _results();
     final query = _query.trim();
-    final exactMatch = results.any(
-      (c) =>
-          c.name.toLowerCase() == query.toLowerCase() ||
-          c.nameEn?.toLowerCase() == query.toLowerCase(),
-    );
     final mediaQuery = MediaQuery.of(context);
 
     return Padding(
@@ -91,7 +91,7 @@ class _CarrierPickerSheetState extends State<CarrierPickerSheet> {
                 onChanged: (value) => setState(() => _query = value),
                 onSubmitted: (value) {
                   final name = value.trim();
-                  if (name.isNotEmpty && !exactMatch) {
+                  if (name.isNotEmpty && !_hasExactName(name)) {
                     Navigator.of(context).pop(CustomCarrierChoice(name));
                   }
                 },
@@ -101,7 +101,7 @@ class _CarrierPickerSheetState extends State<CarrierPickerSheet> {
             Expanded(
               child: ListView(
                 children: [
-                  if (query.isNotEmpty && !exactMatch)
+                  if (query.isNotEmpty && !_hasExactName(query))
                     ListTile(
                       leading: const Icon(Icons.edit_rounded),
                       title: Text(l.carrierPickerUseCustom(query)),

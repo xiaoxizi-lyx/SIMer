@@ -151,8 +151,10 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          child: Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               ValueListenableBuilder<MobileScannerState>(
                 valueListenable: _controller,
@@ -304,6 +306,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => _ResultSheet(code: code),
     );
     if (!mounted) return;
@@ -364,7 +368,7 @@ class _ResultSheet extends StatelessWidget {
     );
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

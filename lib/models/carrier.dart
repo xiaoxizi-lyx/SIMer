@@ -37,14 +37,17 @@ class Carrier {
     return nameEn ?? name;
   }
 
+  /// 模糊检索与自定义名称判重共用的全部语言名称（内部代码仅用于检索）。
+  List<String> get _names => [name, ?nameZhHant, ?nameEn, ?nameJa, ?nameKo];
+
+  /// 各语言名称中是否包含与 [lowerQuery] 完全一致的条目（调用方需传入已转小写的关键词）。
+  bool hasExactName(String lowerQuery) =>
+      _names.any((value) => value.toLowerCase() == lowerQuery);
+
   /// 搜索匹配（代码与各语言名称，调用方需传入已转小写的关键词）。
   bool matchesSearch(String lowerQuery) =>
       code.toLowerCase().contains(lowerQuery) ||
-      name.toLowerCase().contains(lowerQuery) ||
-      (nameZhHant?.toLowerCase().contains(lowerQuery) ?? false) ||
-      (nameEn?.toLowerCase().contains(lowerQuery) ?? false) ||
-      (nameJa?.toLowerCase().contains(lowerQuery) ?? false) ||
-      (nameKo?.toLowerCase().contains(lowerQuery) ?? false);
+      _names.any((value) => value.toLowerCase().contains(lowerQuery));
 
   @override
   String toString() => 'Carrier($code: $name)';

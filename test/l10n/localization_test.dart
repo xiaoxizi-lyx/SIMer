@@ -54,6 +54,41 @@ void main() {
       expect(resolve(const [Locale('ja', 'JP')]).languageCode, 'ja');
       expect(resolve(const [Locale('ko', 'KR')]).languageCode, 'ko');
 
+      // 首选简体中文、次选繁体中文时保持简体中文（反之亦然），且显式脚本优先于地区码
+      for (final first in const [
+        Locale('zh', 'CN'),
+        Locale.fromSubtags(
+          languageCode: 'zh',
+          scriptCode: 'Hans',
+          countryCode: 'CN',
+        ),
+      ]) {
+        final result = resolve([first, const Locale('zh', 'TW')]);
+        expect(
+          lookupAppLocalizations(result).settingsTitle,
+          '设置',
+          reason: '首选 $first 次选 zh_TW，实际选择了 $result',
+        );
+      }
+      expect(
+        lookupAppLocalizations(
+          resolve(const [Locale('zh', 'TW'), Locale('zh', 'CN')]),
+        ).settingsTitle,
+        '設定',
+      );
+      expect(
+        lookupAppLocalizations(
+          resolve(const [
+            Locale.fromSubtags(
+              languageCode: 'zh',
+              scriptCode: 'Hant',
+              countryCode: 'CN',
+            ),
+          ]),
+        ).settingsTitle,
+        '設定',
+      );
+
       // 首选语言不受支持时，按系统语言列表中的下一种支持语言选择；均不支持时回退英文
       expect(
         resolve(const [Locale('fr', 'FR'), Locale('ko', 'KR')]).languageCode,

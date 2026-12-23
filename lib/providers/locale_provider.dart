@@ -69,20 +69,18 @@ class LocaleProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// 当前界面语言的文案，用于没有 BuildContext 的地方（例如预约通知）。
   AppLocalizations get strings => lookupAppLocalizations(effectiveLocale);
 
+  // 先映射到应用支持的语言标识，避免次选的脚本精确匹配覆盖首选的同语言匹配。
   static Locale _normalize(Locale locale) {
     if (locale.languageCode == 'zh' &&
-        locale.scriptCode == null &&
-        _traditionalChineseRegions.contains(locale.countryCode)) {
-      return Locale.fromSubtags(
-        languageCode: 'zh',
-        scriptCode: 'Hant',
-        countryCode: locale.countryCode,
-      );
+        (locale.scriptCode == 'Hant' ||
+            (locale.scriptCode == null &&
+                _traditionalChineseRegions.contains(locale.countryCode)))) {
+      return const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant');
     }
-    return locale;
+    return Locale(locale.languageCode);
   }
 
-  /// 按系统的语言偏好列表选出支持的语言（未带文字子标签的港澳台地区归一为 `zh_Hant`）。
+  /// 按系统的语言偏好列表选出支持的语言（显式脚本优先于地区码，未带文字子标签的港澳台地区归一为 `zh_Hant`）。
   static Locale resolve(List<Locale> preferred) => basicLocaleListResolution(
     preferred.map(_normalize).toList(),
     AppLocalizations.supportedLocales,
