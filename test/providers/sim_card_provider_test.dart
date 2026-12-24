@@ -69,10 +69,13 @@ void main() {
       ),
     );
     await provider.addSimCard(
-      _card(
-        'cn-inactive',
-        carrier: '中国移动',
-        status: ActivationStatus.inactive,
+      SimCard(
+        uuid: 'cn-inactive',
+        carrierCode: 'cmcc',
+        carrierName: '中国移动',
+        countryCode: 'CN',
+        cardColor: 0,
+        activationStatus: ActivationStatus.inactive,
         createdAt: DateTime.utc(2026, 3, 1),
       ),
     );
@@ -89,20 +92,24 @@ void main() {
     expect(provider.countFor(StatusFilter.active, today: _today), 2);
   });
 
-  test('搜索匹配国家名、去掉空格的号码与标签名', () async {
+  test('搜索匹配多语言国家名与运营商名、去掉空格的号码及标签名', () async {
     await seed();
     final tagId = await provider.addTag(Tag(name: '保号卡', color: 1));
     final card = provider.getSimCardByUuid('gb-expiring')!..tagIds = [tagId];
     await provider.updateSimCard(card);
 
-    filter.setSearchQuery('英国');
-    expect(visible(), ['gb-expiring']);
+    for (final q in ['英国', '英國', 'United Kingdom', 'イギリス', '영국']) {
+      filter.setSearchQuery(q);
+      expect(visible(), ['gb-expiring'], reason: q);
+    }
     filter.setSearchQuery('7700900123');
     expect(visible(), ['gb-expiring']);
     filter.setSearchQuery('保号');
     expect(visible(), ['gb-expiring']);
-    filter.setSearchQuery('中国移动');
-    expect(visible(), ['cn-inactive']);
+    for (final q in ['中国移动', '中國移動', 'China Mobile']) {
+      filter.setSearchQuery(q);
+      expect(visible(), ['cn-inactive'], reason: q);
+    }
   });
 
   test('按到期日排序时无到期日的卡片排在最后', () async {

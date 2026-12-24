@@ -446,36 +446,39 @@ class SimCardBack extends StatelessWidget {
     final markUsed = simCard.validityType == ValidityType.rolling
         ? onMarkAsUsed
         : null;
-    return Row(
-      spacing: 10,
-      children: [
-        if (onEdit != null)
-          Expanded(
-            child: _actionButton(
-              icon: Icons.edit_rounded,
-              label: l.commonEdit,
-              onTap: onEdit!,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          if (onEdit != null)
+            Expanded(
+              child: _actionButton(
+                icon: Icons.edit_rounded,
+                label: l.commonEdit,
+                onTap: onEdit!,
+              ),
             ),
-          ),
-        if (markUsed != null)
-          Expanded(
-            child: _actionButton(
-              icon: Icons.check_circle_outline_rounded,
-              label: l.cardMarkUsed,
-              onTap: markUsed,
+          if (markUsed != null)
+            Expanded(
+              child: _actionButton(
+                icon: Icons.check_circle_outline_rounded,
+                label: l.cardMarkUsed,
+                onTap: markUsed,
+              ),
             ),
-          ),
-        if (onArchive != null)
-          Expanded(
-            child: _actionButton(
-              icon: simCard.isArchived
-                  ? Icons.unarchive_rounded
-                  : Icons.archive_rounded,
-              label: simCard.isArchived ? l.cardUnarchive : l.cardArchive,
-              onTap: onArchive!,
+          if (onArchive != null)
+            Expanded(
+              child: _actionButton(
+                icon: simCard.isArchived
+                    ? Icons.unarchive_rounded
+                    : Icons.archive_rounded,
+                label: simCard.isArchived ? l.cardUnarchive : l.cardArchive,
+                onTap: onArchive!,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -487,7 +490,8 @@ class SimCardBack extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
           color: _textColor.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
@@ -497,12 +501,15 @@ class SimCardBack extends StatelessWidget {
           children: [
             Icon(icon, size: 16, color: _textColor),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: _textColor,
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: _textColor,
+                ),
               ),
             ),
           ],
@@ -580,7 +587,11 @@ class _InfoRowState extends State<_InfoRow> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: l.localeName == 'zh' ? 72 : 112,
+            width: switch (l.localeName) {
+              final s when s.startsWith('zh') => 72,
+              final s when s.startsWith('ja') || s.startsWith('ko') => 88,
+              _ => 112,
+            },
             child: Text(
               widget.label,
               style: TextStyle(fontSize: 12, color: widget.secondaryColor),

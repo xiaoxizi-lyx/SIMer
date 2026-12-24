@@ -12,6 +12,7 @@ class CarrierData {
     Carrier(
       code: 'cmcc',
       name: '中国移动',
+      nameZhHant: '中國移動',
       nameEn: 'China Mobile',
       countryCode: 'CN',
       themeColor: Color(0xFF0054A6),
@@ -19,6 +20,7 @@ class CarrierData {
     Carrier(
       code: 'cucc',
       name: '中国联通',
+      nameZhHant: '中國聯通',
       nameEn: 'China Unicom',
       countryCode: 'CN',
       themeColor: Color(0xFFE60012),
@@ -26,6 +28,7 @@ class CarrierData {
     Carrier(
       code: 'ctcc',
       name: '中国电信',
+      nameZhHant: '中國電信',
       nameEn: 'China Telecom',
       countryCode: 'CN',
       themeColor: Color(0xFF007DC3),
@@ -33,6 +36,7 @@ class CarrierData {
     Carrier(
       code: 'cbn',
       name: '中国广电',
+      nameZhHant: '中國廣電',
       nameEn: 'China Broadnet',
       countryCode: 'CN',
       themeColor: Color(0xFF00A651),
@@ -54,6 +58,7 @@ class CarrierData {
     Carrier(
       code: 'cmhk',
       name: '中国移动香港',
+      nameZhHant: '中國移動香港',
       nameEn: 'China Mobile Hong Kong',
       countryCode: 'HK',
       themeColor: Color(0xFF0054A6),
@@ -69,6 +74,7 @@ class CarrierData {
     Carrier(
       code: 'cht',
       name: '中华电信',
+      nameZhHant: '中華電信',
       nameEn: 'Chunghwa Telecom',
       countryCode: 'TW',
       themeColor: Color(0xFF00529B),
@@ -76,6 +82,7 @@ class CarrierData {
     Carrier(
       code: 'twm',
       name: '台湾大哥大',
+      nameZhHant: '台灣大哥大',
       nameEn: 'Taiwan Mobile',
       countryCode: 'TW',
       themeColor: Color(0xFFFF6B00),
@@ -83,6 +90,7 @@ class CarrierData {
     Carrier(
       code: 'fet',
       name: '远传电信',
+      nameZhHant: '遠傳電信',
       nameEn: 'FarEasTone',
       countryCode: 'TW',
       themeColor: Color(0xFF00A1DE),
@@ -90,6 +98,7 @@ class CarrierData {
     Carrier(
       code: 'tstar',
       name: '台湾之星',
+      nameZhHant: '台灣之星',
       nameEn: 'T Star',
       countryCode: 'TW',
       themeColor: Color(0xFFE8272C),
@@ -97,6 +106,7 @@ class CarrierData {
     Carrier(
       code: 'aptg',
       name: '亚太电信',
+      nameZhHant: '亞太電信',
       nameEn: 'Asia Pacific Telecom',
       countryCode: 'TW',
       themeColor: Color(0xFF00AEEF),
@@ -106,6 +116,7 @@ class CarrierData {
     Carrier(
       code: 'docomo',
       name: 'NTT Docomo',
+      nameJa: 'NTTドコモ',
       countryCode: 'JP',
       themeColor: Color(0xFFE60033),
     ),
@@ -118,13 +129,16 @@ class CarrierData {
     Carrier(
       code: 'softbank',
       name: 'SoftBank',
+      nameJa: 'ソフトバンク',
       countryCode: 'JP',
       themeColor: Color(0xFFA0A0A0),
     ),
     Carrier(
       code: 'rakuten',
       name: '楽天モバイル',
+      nameZhHant: '樂天 Mobile',
       nameEn: 'Rakuten Mobile',
+      nameJa: '楽天モバイル',
       countryCode: 'JP',
       themeColor: Color(0xFFBF0000),
     ),
@@ -133,6 +147,7 @@ class CarrierData {
     Carrier(
       code: 'skt',
       name: 'SK Telecom',
+      nameKo: 'SK텔레콤',
       countryCode: 'KR',
       themeColor: Color(0xFFE4002B),
     ),
@@ -422,5 +437,11 @@ class CarrierData {
   }) {
     final preset = carrierCode == null ? null : findByCode(carrierCode);
     return preset?.localizedName(languageCode) ?? storedName;
+  }
+
+  /// 预置运营商的任一语言名称是否包含 [lowerQuery]（需已转小写）。
+  static bool matchesSearch(String? carrierCode, String lowerQuery) {
+    if (carrierCode == null) return false;
+    return findByCode(carrierCode)?.matchesSearch(lowerQuery) ?? false;
   }
 }

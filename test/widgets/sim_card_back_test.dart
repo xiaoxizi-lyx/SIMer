@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simer/models/enums.dart';
 import 'package:simer/models/sim_card.dart';
+import 'package:simer/theme/app_theme.dart';
 import 'package:simer/widgets/qr_code_view.dart';
 import 'package:simer/widgets/sim_card_back.dart';
 
@@ -128,4 +129,55 @@ void main() {
     expect(copied, r'LPA:1$rsp.example.com$ABCD-1234-EFGH-5678$$1');
     expect(find.text('已复制完整激活码'), findsOneWidget);
   });
+
+  for (final (lang, width, scale) in const [
+    ('ko', 360.0, 1.0),
+    ('ja', 320.0, 1.0),
+    ('ja', 360.0, 1.3),
+  ]) {
+    testWidgets('滚动有效期卡片背面三个操作按钮不溢出 ($lang, ${width}dp, ${scale}x)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = Size(width * 3, 2400);
+      addTearDown(tester.view.reset);
+      final card = SimCard(
+        uuid: 'rolling-test',
+        carrierName: 'NTT Docomo',
+        carrierCode: 'docomo',
+        countryCode: 'JP',
+        cardColor: SimCard.defaultCardColor,
+        validityType: ValidityType.rolling,
+        rollingDays: 30,
+      );
+      await tester.pumpWidget(
+        localizedApp(
+          locale: Locale(lang),
+          home: Builder(
+            builder: (context) => Theme(
+              data: AppTheme.light,
+              child: MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: Scaffold(
+                  body: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                    children: [
+                      SimCardBack(
+                        simCard: card,
+                        onEdit: () {},
+                        onArchive: () {},
+                        onMarkAsUsed: () {},
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

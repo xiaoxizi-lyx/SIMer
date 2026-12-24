@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/carriers.dart';
 import '../data/countries.dart';
 import '../database/database_helper.dart';
 import '../models/calendar_date.dart';
@@ -258,13 +259,13 @@ class SimCardProvider extends ChangeNotifier {
             false);
 
     return has(card.carrierName) ||
+        CarrierData.matchesSearch(card.carrierCode, query) ||
         card.phoneNumbers.any((p) => has(p) || hasDigits(p)) ||
         has(card.iccid) ||
         hasDigits(card.iccid) ||
         has(card.notes) ||
         has(card.source) ||
-        has(card.countryCode) ||
-        has(CountryData.countries[card.countryCode]) ||
+        CountryData.matchesSearch(card.countryCode, query) ||
         has(card.rspServerAddress) ||
         card.tagIds.any((id) => tagNames[id]?.contains(query) ?? false);
   }

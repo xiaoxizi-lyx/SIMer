@@ -1,6 +1,6 @@
 // 界面文案的访问入口与枚举 / 错误码的本地化。
 //
-// 文案本身在 app_zh.arb（模板）与 app_en.arb 中；app_localizations*.dart 由 `flutter gen-l10n` 生成。
+// 文案本身在 app_zh.arb（模板）及各语言的 .arb 文件中；app_localizations*.dart 由 `flutter gen-l10n` 生成。
 // 模型、服务层不包含界面文字，只返回枚举或错误码，由这里转换为当前语言的文字。
 
 import 'package:flutter/widgets.dart';
@@ -26,7 +26,7 @@ extension AppLocalizationsContext on BuildContext {
 }
 
 extension SimCardLabels on SimCard {
-  /// 按界面语言显示的运营商名称（预置运营商有英文名，自定义运营商原样显示）。
+  /// 按界面语言显示的运营商名称（预置运营商按语言本地化，自定义运营商原样显示）。
   String carrierLabel(AppLocalizations l) => CarrierData.displayName(
     carrierCode: carrierCode,
     storedName: carrierName,
