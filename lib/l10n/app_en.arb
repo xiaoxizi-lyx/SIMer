@@ -202,6 +202,7 @@
   "exportShareCancelled": "Sharing cancelled",
   "exportShareOpened": "Share sheet opened",
   "exportFailed": "Export failed. Please try again.",
+  "exportUnreadableCards": "{count, plural, one{1 card couldn't be read, so export was cancelled to avoid an incomplete backup} other{{count} cards couldn't be read, so export was cancelled to avoid an incomplete backup}}",
   "importPasswordTitle": "Enter backup password",
   "importPasswordMessage": "This backup is encrypted. Enter the password that was set when it was exported.",
   "importDecrypt": "Decrypt",

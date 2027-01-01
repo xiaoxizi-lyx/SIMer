@@ -109,7 +109,7 @@ void main() {
       expect(tag.message(zh), '第 1 个标签：缺少字段 "name"');
     });
 
-    test('非法日期、未知枚举和越界天数会跳过该卡片', () {
+    test('非法日期和未知枚举会跳过该卡片', () {
       final data = BackupCodec.decode(
         jsonEncode({
           'formatVersion': 2,
@@ -125,20 +125,50 @@ void main() {
               'carrierName': 'A',
               'validityType': 'rollingg',
             },
-            {'uuid': 'bad-range', 'carrierName': 'A', 'rollingDays': 0},
           ],
         }),
       );
       expect(data.cards.map((c) => c.uuid), ['ok']);
-      expect(data.errors, hasLength(3));
+      expect(data.errors, hasLength(2));
       expect(
         data.errors.map((e) => e.problem),
         containsAll([
           JsonFieldProblem.invalidDate,
           JsonFieldProblem.invalidValue,
-          JsonFieldProblem.outOfRange,
         ]),
       );
+    });
+
+    test('1.x 备份里超出表单范围的天数仍能导入', () {
+      final data = BackupCodec.decode(
+        jsonEncode({
+          'version': 1,
+          'simCards': [
+            {
+              'uuid': 'legacy-range',
+              'carrierName': 'A',
+              'status': 'active',
+              'validityType': 'rolling',
+              'rollingDays': 0,
+              'reminderDaysBefore': 400,
+            },
+            {
+              'uuid': 'legacy-long',
+              'carrierName': 'B',
+              'status': 'active',
+              'validityType': 'rolling',
+              'rollingDays': 5000,
+              'reminderDaysBefore': -1,
+            },
+          ],
+        }),
+      );
+      expect(data.cards, hasLength(2));
+      expect(data.errors, isEmpty);
+      expect(data.cards[0].rollingDays, 0);
+      expect(data.cards[0].reminderDaysBefore, 365);
+      expect(data.cards[1].rollingDays, 5000);
+      expect(data.cards[1].reminderDaysBefore, 0);
     });
 
     test('缺少可选字段时使用默认值而不是失败', () {

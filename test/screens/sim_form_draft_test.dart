@@ -104,6 +104,15 @@ void main() {
       );
     });
 
+    test('无期限卡保存时不会写出超出范围的提醒天数', () {
+      final draft = SimFormDraft.create(usedColors: {})
+        ..carrierName = 'KT'
+        ..validityType = ValidityType.noExpiration
+        ..reminderDays.text = '400';
+      expect(draft.invalidSections(), isEmpty);
+      expect(draft.build(newUuid: 'u').reminderDaysBefore, 365);
+    });
+
     test('填入激活码时不覆盖已填写的确认码，并记录确认码必需标志', () {
       final draft = SimFormDraft.create(usedColors: {})
         ..confirmationCode.text = '1234';

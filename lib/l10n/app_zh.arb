@@ -386,6 +386,14 @@
   "exportShareCancelled": "已取消分享",
   "exportShareOpened": "已打开分享面板",
   "exportFailed": "导出失败，请重试",
+  "exportUnreadableCards": "有 {count} 张卡片无法读取，已取消导出以免备份不完整",
+  "@exportUnreadableCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importPasswordTitle": "输入备份密码",
   "importPasswordMessage": "这份备份已加密，请输入导出时设置的密码。",
   "importDecrypt": "解密",

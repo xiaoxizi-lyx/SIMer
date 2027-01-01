@@ -667,6 +667,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportFailed => '导出失败，请重试';
 
   @override
+  String exportUnreadableCards(int count) {
+    return '有 $count 张卡片无法读取，已取消导出以免备份不完整';
+  }
+
+  @override
   String get importPasswordTitle => '输入备份密码';
 
   @override
@@ -1919,6 +1924,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get exportFailed => '匯出失敗，請重試';
+
+  @override
+  String exportUnreadableCards(int count) {
+    return '有 $count 張卡片無法讀取，已取消匯出以免備份不完整';
+  }
 
   @override
   String get importPasswordTitle => '輸入備份密碼';

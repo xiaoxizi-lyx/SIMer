@@ -127,6 +127,12 @@ void main() {
   test('不存在的日期不会被归一化成另一天', () {
     expect(CalendarDate.tryParse('2026-02-31'), isNull);
     expect(CalendarDate.tryParse('2026-13-01'), isNull);
+    expect(CalendarDate.tryParse('20260231'), isNull);
+    expect(CalendarDate.tryParseTimestamp('2026-02-28T25:00:00'), isNull);
+    expect(
+      CalendarDate.tryParse('2026-09-19T21:15:30.123'),
+      DateTime(2026, 9, 19),
+    );
     expect(CalendarDate.tryParse('2026-02-31T10:00:00'), isNull);
     expect(CalendarDate.tryParse('2024-02-29'), DateTime(2024, 2, 29));
     expect(

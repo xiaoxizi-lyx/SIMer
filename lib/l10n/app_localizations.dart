@@ -1315,6 +1315,12 @@ abstract class AppLocalizations {
   /// **'导出失败，请重试'**
   String get exportFailed;
 
+  /// No description provided for @exportUnreadableCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 张卡片无法读取，已取消导出以免备份不完整'**
+  String exportUnreadableCards(int count);
+
   /// No description provided for @importPasswordTitle.
   ///
   /// In zh, this message translates to:

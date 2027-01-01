@@ -384,21 +384,11 @@ class SimCard {
       ),
       activationDate: json.optCalendarDate('activationDate'),
       expirationDate: json.optCalendarDate('expirationDate'),
-      rollingDays: _readBoundedInt(
-        json,
-        'rollingDays',
-        min: minRollingDays,
-        max: maxRollingDays,
-      ),
+      // 1.x 表单和当前「无期限」保存路径都可能写出超出表单范围的天数。
+      // 丢掉整张卡会让加密备份无法挽回，因此保留滚动天数，并把提醒天数收进允许范围。
+      rollingDays: json.optInt('rollingDays'),
       lastUsedDate: json.optCalendarDate('lastUsedDate'),
-      reminderDaysBefore:
-          _readBoundedInt(
-            json,
-            'reminderDaysBefore',
-            min: minReminderDays,
-            max: maxReminderDays,
-          ) ??
-          defaultReminderDays,
+      reminderDaysBefore: _readReminderDays(json),
       dataBalanceMB: json.optDouble('dataBalanceMB'),
       dataTotalMB: json.optDouble('dataTotalMB'),
       voiceMinutesRemaining: json.optDouble('voiceMinutesRemaining'),
@@ -435,18 +425,12 @@ class SimCard {
     return parsed;
   }
 
-  /// 可选整数；小于 [min] 或大于 [max] 时视为记录损坏。
-  static int? _readBoundedInt(
-    Map<String, dynamic> json,
-    String key, {
-    required int min,
-    required int max,
-  }) {
-    final value = json.optInt(key);
-    if (value == null) return null;
-    if (value < min || value > max) {
-      throw JsonFieldException(key, JsonFieldProblem.outOfRange);
-    }
+  /// 提醒天数缺失时用默认值；超出表单范围时收进 [minReminderDays]–[maxReminderDays]。
+  static int _readReminderDays(Map<String, dynamic> json) {
+    final value = json.optInt('reminderDaysBefore');
+    if (value == null) return defaultReminderDays;
+    if (value < minReminderDays) return minReminderDays;
+    if (value > maxReminderDays) return maxReminderDays;
     return value;
   }
 

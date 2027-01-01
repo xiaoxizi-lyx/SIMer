@@ -170,7 +170,8 @@ class SimFormDraft extends ChangeNotifier {
 
   /// 当前表单对应的完整激活码，规则与卡片详情重新生成二维码时相同。
   ///
-  /// 字段不完整或地址格式不正确时为 null。填写了确认码时会带上确认码必需标志。
+  /// 字段不完整或地址格式不正确时为 null。原码带确认码标志，或填写了确认码时，
+  /// 都会带上确认码必需标志；SM-DP+ 地址未改时保留原 OID。
   String? activationLpaString() {
     if (type != SimType.esim) return null;
     return QrParserService.forCard(
@@ -289,10 +290,7 @@ class SimFormDraft extends ChangeNotifier {
           : null,
       rollingDays: isRolling ? integer(rollingDays) : null,
       lastUsedDate: isRolling ? lastUsedDate : null,
-      reminderDaysBefore:
-          integer(reminderDays) ??
-          original?.reminderDaysBefore ??
-          SimCard.defaultReminderDays,
+      reminderDaysBefore: _reminderDaysToSave(),
       dataBalanceMB: decimal(dataBalance),
       dataTotalMB: decimal(dataTotal),
       voiceMinutesRemaining: decimal(voiceRemaining),
@@ -310,6 +308,16 @@ class SimFormDraft extends ChangeNotifier {
       tagIds: tagIds.toList(),
       createdAt: original?.createdAt,
     );
+  }
+
+  /// 保存时把提醒天数收进允许范围。「无期限」下表单不校验该字段，避免写出导入后会被改写的值。
+  int _reminderDaysToSave() {
+    final parsed = SimFormValidators.parseInt(reminderDays.text);
+    final value =
+        parsed ?? original?.reminderDaysBefore ?? SimCard.defaultReminderDays;
+    if (value < SimCard.minReminderDays) return SimCard.minReminderDays;
+    if (value > SimCard.maxReminderDays) return SimCard.maxReminderDays;
+    return value;
   }
 
   /// 与打开表单时相比是否有改动（用于离开前确认）。

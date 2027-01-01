@@ -671,6 +671,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportFailed => 'エクスポートに失敗しました。もう一度お試しください';
 
   @override
+  String exportUnreadableCards(int count) {
+    return '$count 枚のカードを読み取れなかったため、不完全なバックアップを避けるためにエクスポートを中止しました';
+  }
+
+  @override
   String get importPasswordTitle => 'バックアップのパスワードを入力';
 
   @override

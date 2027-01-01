@@ -178,14 +178,15 @@ class DatabaseHelper {
   }
 
   /// 读取卡片。[archived] 为 null 时返回全部，否则只返回已归档/未归档的卡片。
-  Future<List<SimCard>> getSimCards({bool? archived}) => _queryCards(
-    where: switch (archived) {
-      null => null,
-      true => 'archived_at IS NOT NULL',
-      false => 'archived_at IS NULL',
-    },
-    orderBy: archived == true ? 'archived_at DESC' : 'created_at DESC',
-  );
+  Future<List<SimCard>> getSimCards({bool? archived}) async =>
+      (await _queryCards(
+        where: switch (archived) {
+          null => null,
+          true => 'archived_at IS NOT NULL',
+          false => 'archived_at IS NULL',
+        },
+        orderBy: archived == true ? 'archived_at DESC' : 'created_at DESC',
+      )).cards;
 
   /// 归档：保留激活状态，只记录归档时间。
   Future<void> archiveSimCard(int id, DateTime archivedAt) =>
@@ -246,11 +247,12 @@ class DatabaseHelper {
   // 导出 / 导入
   // ══════════════════════════════════════════
 
-  /// 导出用的全量快照（含已归档卡片）。
-  Future<({List<SimCard> cards, List<Tag> tags})> exportSnapshot() async {
-    final cards = await getSimCards();
+  /// 导出用的全量快照（含已归档卡片）。[skippedCards] 是无法读取、因而未写入备份的卡片数。
+  Future<({List<SimCard> cards, List<Tag> tags, int skippedCards})>
+  exportSnapshot() async {
+    final result = await _queryCards();
     final tags = await getAllTags();
-    return (cards: cards, tags: tags);
+    return (cards: result.cards, tags: tags, skippedCards: result.skippedCards);
   }
 
   /// 返回 [uuids] 中本机已存在的卡片 UUID。
@@ -349,10 +351,13 @@ class DatabaseHelper {
   // ══════════════════════════════════════════
 
   /// 查询卡片，并用两次批量查询补全号码与标签（避免每张卡单独查询）。
-  Future<List<SimCard>> _queryCards({String? where, String? orderBy}) async {
+  Future<({List<SimCard> cards, int skippedCards})> _queryCards({
+    String? where,
+    String? orderBy,
+  }) async {
     final db = await database;
     final rows = await db.query('sim_cards', where: where, orderBy: orderBy);
-    if (rows.isEmpty) return [];
+    if (rows.isEmpty) return (cards: <SimCard>[], skippedCards: 0);
 
     final ids = [for (final row in rows) row['id']! as int];
     final phones = <int, List<String>>{};
@@ -388,6 +393,7 @@ class DatabaseHelper {
     }
 
     final cards = <SimCard>[];
+    var skippedCards = 0;
     for (final row in rows) {
       try {
         cards.add(
@@ -397,11 +403,13 @@ class DatabaseHelper {
             tagIds: tags[row['id']] ?? [],
           ),
         );
-      } on Exception catch (e) {
+      } on Object catch (e) {
+        // fromMap 在列类型损坏时抛出 TypeError（Error，不是 Exception）。
+        skippedCards++;
         debugPrint('跳过无法读取的卡片 ${row['id']}: $e');
       }
     }
-    return cards;
+    return (cards: cards, skippedCards: skippedCards);
   }
 
   /// 以给定列表整体替换一张卡片的电话号码与标签关联。

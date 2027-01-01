@@ -202,6 +202,7 @@
   "exportShareCancelled": "已取消分享",
   "exportShareOpened": "已開啟分享面板",
   "exportFailed": "匯出失敗，請重試",
+  "exportUnreadableCards": "有 {count} 張卡片無法讀取，已取消匯出以免備份不完整",
   "importPasswordTitle": "輸入備份密碼",
   "importPasswordMessage": "這份備份已加密，請輸入匯出時設定的密碼。",
   "importDecrypt": "解密",

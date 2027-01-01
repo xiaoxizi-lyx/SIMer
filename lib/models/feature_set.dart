@@ -74,12 +74,10 @@ class FeatureSet {
 
   factory FeatureSet.fromJson(Map<String, dynamic> json) => FeatureSet({
     for (final feature in Feature.values)
-      feature: FeatureItem.fromJson(
-        json.optMap(feature.name) ?? const <String, dynamic>{},
-      ),
+      feature: _itemFrom(json[feature.name]),
   });
 
-  /// 解析数据库中的功能 JSON。内容损坏时返回空集合，避免一张坏卡导致整表加载失败。
+  /// 解析数据库中的功能 JSON。整段损坏时返回空集合；单项损坏时只丢该项。
   factory FeatureSet.fromJsonString(String jsonString) {
     if (jsonString.isEmpty) return FeatureSet();
     try {
@@ -90,5 +88,16 @@ class FeatureSet {
     } on FormatException {
       return FeatureSet();
     }
+  }
+
+  /// 单项无法识别时视为未支持，避免一项损坏清空其余功能和备注。
+  static FeatureItem _itemFrom(Object? value) {
+    if (value is! Map) return const FeatureItem();
+    final supported = value['supported'];
+    final note = value['note'];
+    return FeatureItem(
+      supported: supported is bool && supported,
+      note: note is String && note.isNotEmpty ? note : null,
+    );
   }
 }

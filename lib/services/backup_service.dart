@@ -36,6 +36,16 @@ class PreparedExport {
   final String fileName;
 }
 
+/// 导出时本机有卡片无法读取，继续导出会得到不完整备份。
+class BackupExportException implements Exception {
+  const BackupExportException.unreadableCards(this.skippedCards);
+
+  final int skippedCards;
+
+  @override
+  String toString() => 'BackupExportException: $skippedCards unreadable cards';
+}
+
 /// 用户选择的备份文件（已读取并解析为 JSON，尚未解密与解码）。
 class PickedBackup {
   const PickedBackup(this.root);
@@ -67,6 +77,9 @@ abstract final class BackupService {
   /// 生成备份文件内容；[password] 不为空时加密。
   static Future<PreparedExport> prepareExport({String? password}) async {
     final snapshot = await DatabaseHelper.instance.exportSnapshot();
+    if (snapshot.skippedCards > 0) {
+      throw BackupExportException.unreadableCards(snapshot.skippedCards);
+    }
     final now = DateTime.now();
     final json = BackupCodec.encode(
       cards: snapshot.cards,

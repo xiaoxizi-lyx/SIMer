@@ -721,6 +721,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportFailed => 'Export failed. Please try again.';
 
   @override
+  String exportUnreadableCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count cards couldn\'t be read, so export was cancelled to avoid an incomplete backup',
+      one: '1 card couldn\'t be read, so export was cancelled to avoid an incomplete backup',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get importPasswordTitle => 'Enter backup password';
 
   @override

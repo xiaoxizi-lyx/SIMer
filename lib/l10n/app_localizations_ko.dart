@@ -672,6 +672,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportFailed => '내보내기에 실패했습니다. 다시 시도해 주세요';
 
   @override
+  String exportUnreadableCards(int count) {
+    return '카드 $count장을 읽을 수 없어 불완전한 백업을 막기 위해 내보내기를 취소했습니다';
+  }
+
+  @override
   String get importPasswordTitle => '백업 비밀번호 입력';
 
   @override

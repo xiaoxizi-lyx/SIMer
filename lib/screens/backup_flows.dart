@@ -63,6 +63,11 @@ Future<void> runExportFlow(BuildContext context) async {
         };
     }
     messenger.showSnackBar(SnackBar(content: Text(message)));
+  } on BackupExportException catch (e) {
+    debugPrint('导出失败: $e');
+    messenger.showSnackBar(
+      SnackBar(content: Text(l.exportUnreadableCards(e.skippedCards))),
+    );
   } on Exception catch (e) {
     debugPrint('导出失败: $e');
     messenger.showSnackBar(SnackBar(content: Text(l.exportFailed)));

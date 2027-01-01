@@ -94,13 +94,22 @@ void main() {
     );
   });
 
+  test('单项功能损坏时保留其余功能和备注', () {
+    final features = FeatureSet.fromJsonString(
+      '{"voice":{"supported":"yes"},"sms":{"supported":true,"note":"保号"}}',
+    );
+    expect(features[Feature.voice].supported, isFalse);
+    expect(features[Feature.sms].supported, isTrue);
+    expect(features[Feature.sms].note, '保号');
+  });
+
   test('功能备注可以清除', () {
     const item = FeatureItem(supported: true, note: 'a');
     expect(item.copyWith(note: null).note, isNull);
     expect(item.copyWith(supported: false).note, 'a');
   });
 
-  test('无法识别的枚举和超出范围的天数视为记录损坏', () {
+  test('无法识别的枚举和非法日期视为记录损坏', () {
     expect(
       () => SimCard.fromJson({
         'uuid': 'u',
@@ -129,30 +138,38 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('超出表单范围的天数不会丢弃整张卡', () {
+    final rolling = SimCard.fromJson({
+      'uuid': 'u',
+      'carrierName': 'X',
+      'rollingDays': 0,
+    });
+    expect(rolling.rollingDays, 0);
+
+    final longCycle = SimCard.fromJson({
+      'uuid': 'u',
+      'carrierName': 'X',
+      'rollingDays': 5000,
+    });
+    expect(longCycle.rollingDays, 5000);
+
     expect(
-      () =>
-          SimCard.fromJson({'uuid': 'u', 'carrierName': 'X', 'rollingDays': 0}),
-      throwsA(
-        isA<JsonFieldException>().having(
-          (e) => e.problem,
-          'problem',
-          JsonFieldProblem.outOfRange,
-        ),
-      ),
-    );
-    expect(
-      () => SimCard.fromJson({
+      SimCard.fromJson({
         'uuid': 'u',
         'carrierName': 'X',
         'reminderDaysBefore': -3,
-      }),
-      throwsA(
-        isA<JsonFieldException>().having(
-          (e) => e.problem,
-          'problem',
-          JsonFieldProblem.outOfRange,
-        ),
-      ),
+      }).reminderDaysBefore,
+      0,
+    );
+    expect(
+      SimCard.fromJson({
+        'uuid': 'u',
+        'carrierName': 'X',
+        'reminderDaysBefore': 400,
+      }).reminderDaysBefore,
+      365,
     );
   });
 

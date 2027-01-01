@@ -202,6 +202,7 @@
   "exportShareCancelled": "共有をキャンセルしました",
   "exportShareOpened": "共有シートを開きました",
   "exportFailed": "エクスポートに失敗しました。もう一度お試しください",
+  "exportUnreadableCards": "{count} 枚のカードを読み取れなかったため、不完全なバックアップを避けるためにエクスポートを中止しました",
   "importPasswordTitle": "バックアップのパスワードを入力",
   "importPasswordMessage": "このバックアップは暗号化されています。エクスポート時に設定したパスワードを入力してください。",
   "importDecrypt": "復号",
