@@ -109,6 +109,28 @@ void main() {
       expect(tag.message(zh), '第 1 个标签：缺少字段 "name"');
     });
 
+    test('备份里损坏的功能项会跳过该卡片并报告', () {
+      final data = BackupCodec.decode(
+        jsonEncode({
+          'formatVersion': 2,
+          'simCards': [
+            _card('ok').toJson(),
+            {
+              'uuid': 'bad-feature',
+              'carrierName': 'A',
+              'features': {
+                'voice': {'supported': 'yes'},
+              },
+            },
+          ],
+        }),
+      );
+      expect(data.cards.map((c) => c.uuid), ['ok']);
+      expect(data.errors, hasLength(1));
+      expect(data.errors.single.field, 'supported');
+      expect(data.errors.single.problem, JsonFieldProblem.notBoolean);
+    });
+
     test('非法日期和未知枚举会跳过该卡片', () {
       final data = BackupCodec.decode(
         jsonEncode({

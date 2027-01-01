@@ -1318,8 +1318,14 @@ abstract class AppLocalizations {
   /// No description provided for @exportUnreadableCards.
   ///
   /// In zh, this message translates to:
-  /// **'有 {count} 张卡片无法读取，已取消导出以免备份不完整'**
+  /// **'有 {count} 张卡片无法读取。可以取消导出，或只导出其余卡片。'**
   String exportUnreadableCards(int count);
+
+  /// No description provided for @exportPartialConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍导出其余卡片'**
+  String get exportPartialConfirm;
 
   /// No description provided for @importPasswordTitle.
   ///
@@ -1536,12 +1542,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'字段 \"{field}\" 的值无法识别'**
   String fieldErrorInvalidValue(String field);
-
-  /// No description provided for @fieldErrorOutOfRange.
-  ///
-  /// In zh, this message translates to:
-  /// **'字段 \"{field}\" 超出允许范围'**
-  String fieldErrorOutOfRange(String field);
 
   /// No description provided for @fieldErrorNotObject.
   ///

@@ -91,7 +91,12 @@ class AuthProvider extends ChangeNotifier {
     _maskSensitiveInfo = prefs.getBool(_maskKey) ?? true;
 
     final availability = await _backend.availability();
-    _deviceSecure = availability == AuthAvailability.available;
+    // 查询失败时不能断定设备没有锁屏。应用锁已开启说明此前可以验证身份。
+    if (availability != AuthAvailability.error) {
+      _deviceSecure = availability == AuthAvailability.available;
+    } else if (_lockEnabled) {
+      _deviceSecure = true;
+    }
     if (_lockEnabled) {
       if (availability == AuthAvailability.notConfigured) {
         // 设备已移除锁屏（移除时系统本身要求验证原密码），无法再验证身份
@@ -155,15 +160,13 @@ class AuthProvider extends ChangeNotifier {
     if (availability != AuthAvailability.error) {
       _deviceSecure = availability == AuthAvailability.available;
     }
-    if (enabled && availability != AuthAvailability.available) {
+    if (enabled && availability == AuthAvailability.notConfigured) {
       notifyListeners();
       return LockToggleError.deviceNotSecure;
     }
-    // 关闭应用锁时，只要设备不是明确未设置锁屏，就先验证身份。
-    // 查询失败时也发起验证，与锁屏页一致，避免在用户未见验证框时直接报失败。
-    final mustAuthenticate = enabled
-        ? availability == AuthAvailability.available
-        : availability != AuthAvailability.notConfigured;
+    // 开启或关闭时，只要设备不是明确未设置锁屏，就先验证身份。
+    // 查询失败时也发起验证，避免把“查不到”说成“需要先设置锁屏”。
+    final mustAuthenticate = availability != AuthAvailability.notConfigured;
     if (mustAuthenticate) {
       _authenticating = true;
       notifyListeners();
@@ -186,6 +189,7 @@ class AuthProvider extends ChangeNotifier {
     }
     _lockEnabled = enabled;
     _locked = false;
+    if (enabled) _deviceSecure = true;
     notifyListeners();
     await _savePref((p) => p.setBool(_lockEnabledKey, enabled));
     return null;

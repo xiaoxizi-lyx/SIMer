@@ -668,8 +668,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String exportUnreadableCards(int count) {
-    return '有 $count 张卡片无法读取，已取消导出以免备份不完整';
+    return '有 $count 张卡片无法读取。可以取消导出，或只导出其余卡片。';
   }
+
+  @override
+  String get exportPartialConfirm => '仍导出其余卡片';
 
   @override
   String get importPasswordTitle => '输入备份密码';
@@ -819,11 +822,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String fieldErrorInvalidValue(String field) {
     return '字段 \"$field\" 的值无法识别';
-  }
-
-  @override
-  String fieldErrorOutOfRange(String field) {
-    return '字段 \"$field\" 超出允许范围';
   }
 
   @override
@@ -1927,8 +1925,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String exportUnreadableCards(int count) {
-    return '有 $count 張卡片無法讀取，已取消匯出以免備份不完整';
+    return '有 $count 張卡片無法讀取。可以取消匯出，或只匯出其餘卡片。';
   }
+
+  @override
+  String get exportPartialConfirm => '仍匯出其餘卡片';
 
   @override
   String get importPasswordTitle => '輸入備份密碼';
@@ -2078,11 +2079,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String fieldErrorInvalidValue(String field) {
     return '欄位 \"$field\" 的值無法識別';
-  }
-
-  @override
-  String fieldErrorOutOfRange(String field) {
-    return '欄位 \"$field\" 超出允許範圍';
   }
 
   @override

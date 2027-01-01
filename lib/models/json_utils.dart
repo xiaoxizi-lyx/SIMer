@@ -9,7 +9,6 @@ enum JsonFieldProblem {
   notBoolean,
   invalidDate,
   invalidValue,
-  outOfRange,
   notObject,
   notTextList,
   notIntegerList,

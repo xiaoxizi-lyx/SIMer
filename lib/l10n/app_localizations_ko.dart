@@ -673,8 +673,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String exportUnreadableCards(int count) {
-    return '카드 $count장을 읽을 수 없어 불완전한 백업을 막기 위해 내보내기를 취소했습니다';
+    return '카드 $count장을 읽을 수 없습니다. 내보내기를 취소하거나 나머지 카드만 내보낼 수 있습니다.';
   }
+
+  @override
+  String get exportPartialConfirm => '나머지 카드 내보내기';
 
   @override
   String get importPasswordTitle => '백업 비밀번호 입력';
@@ -824,11 +827,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String fieldErrorInvalidValue(String field) {
     return '\"$field\" 필드의 값을 인식할 수 없습니다';
-  }
-
-  @override
-  String fieldErrorOutOfRange(String field) {
-    return '\"$field\" 필드가 허용 범위를 벗어났습니다';
   }
 
   @override

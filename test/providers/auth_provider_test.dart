@@ -56,6 +56,25 @@ void main() {
       ..availabilityResult = AuthAvailability.error;
     final auth = await _provider(backend);
     expect(auth.isLocked, isTrue);
+    expect(auth.deviceSecure, isTrue);
+  });
+
+  test('查询验证能力出错时开启应用锁仍需通过身份验证', () async {
+    final backend = FakeAuthBackend()
+      ..availabilityResult = AuthAvailability.error
+      ..authResult = AuthResult.failed;
+    final auth = await _provider(backend, lockEnabled: false);
+    expect(
+      await auth.setLockEnabled(true, testPrompt),
+      LockToggleError.authenticationFailed,
+    );
+    expect(auth.lockEnabled, isFalse);
+    expect(backend.authCalls, 1);
+
+    backend.authResult = AuthResult.success;
+    expect(await auth.setLockEnabled(true, testPrompt), isNull);
+    expect(auth.lockEnabled, isTrue);
+    expect(auth.deviceSecure, isTrue);
   });
 
   test('设备移除了锁屏时自动关闭应用锁并给出提示', () async {

@@ -75,9 +75,17 @@ abstract final class BackupService {
       '${encrypted ? '_encrypted' : ''}.json';
 
   /// 生成备份文件内容；[password] 不为空时加密。
-  static Future<PreparedExport> prepareExport({String? password}) async {
-    final snapshot = await DatabaseHelper.instance.exportSnapshot();
-    if (snapshot.skippedCards > 0) {
+  ///
+  /// 有卡片无法读取时，默认抛出 [BackupExportException]。
+  /// [allowPartial] 为 true 时仍导出其余卡片。
+  static Future<PreparedExport> prepareExport({
+    String? password,
+    bool allowPartial = false,
+    DatabaseHelper? database,
+  }) async {
+    final snapshot = await (database ?? DatabaseHelper.instance)
+        .exportSnapshot();
+    if (snapshot.skippedCards > 0 && !allowPartial) {
       throw BackupExportException.unreadableCards(snapshot.skippedCards);
     }
     final now = DateTime.now();

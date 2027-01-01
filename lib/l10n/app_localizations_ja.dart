@@ -672,8 +672,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String exportUnreadableCards(int count) {
-    return '$count 枚のカードを読み取れなかったため、不完全なバックアップを避けるためにエクスポートを中止しました';
+    return '$count 枚のカードを読み取れませんでした。エクスポートを中止するか、残りのカードだけをエクスポートできます。';
   }
+
+  @override
+  String get exportPartialConfirm => '残りのカードをエクスポート';
 
   @override
   String get importPasswordTitle => 'バックアップのパスワードを入力';
@@ -824,11 +827,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String fieldErrorInvalidValue(String field) {
     return 'フィールド \"$field\" の値を認識できません';
-  }
-
-  @override
-  String fieldErrorOutOfRange(String field) {
-    return 'フィールド \"$field\" は許可範囲外です';
   }
 
   @override

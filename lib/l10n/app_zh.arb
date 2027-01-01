@@ -386,7 +386,7 @@
   "exportShareCancelled": "已取消分享",
   "exportShareOpened": "已打开分享面板",
   "exportFailed": "导出失败，请重试",
-  "exportUnreadableCards": "有 {count} 张卡片无法读取，已取消导出以免备份不完整",
+  "exportUnreadableCards": "有 {count} 张卡片无法读取。可以取消导出，或只导出其余卡片。",
   "@exportUnreadableCards": {
     "placeholders": {
       "count": {
@@ -394,6 +394,7 @@
       }
     }
   },
+  "exportPartialConfirm": "仍导出其余卡片",
   "importPasswordTitle": "输入备份密码",
   "importPasswordMessage": "这份备份已加密，请输入导出时设置的密码。",
   "importDecrypt": "解密",
@@ -580,14 +581,6 @@
   },
   "fieldErrorInvalidValue": "字段 \"{field}\" 的值无法识别",
   "@fieldErrorInvalidValue": {
-    "placeholders": {
-      "field": {
-        "type": "String"
-      }
-    }
-  },
-  "fieldErrorOutOfRange": "字段 \"{field}\" 超出允许范围",
-  "@fieldErrorOutOfRange": {
     "placeholders": {
       "field": {
         "type": "String"

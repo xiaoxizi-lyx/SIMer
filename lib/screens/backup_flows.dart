@@ -35,13 +35,35 @@ Future<void> runExportFlow(BuildContext context) async {
   final auth = context.read<AuthProvider>();
   try {
     final password = request.password;
-    final export = password == null
-        ? await BackupService.prepareExport()
-        : await _withProgress(
-            context,
-            l.exportEncrypting,
-            () => BackupService.prepareExport(password: password),
-          );
+    PreparedExport export;
+    try {
+      export = await _prepareExport(context, password: password);
+    } on BackupExportException catch (e) {
+      if (!context.mounted) return;
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l.settingsExport),
+          content: Text(l.exportUnreadableCards(e.skippedCards)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l.commonCancel),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l.exportPartialConfirm),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !context.mounted) return;
+      export = await _prepareExport(
+        context,
+        password: password,
+        allowPartial: true,
+      );
+    }
     final String message;
     switch (request.target) {
       case _ExportTarget.file:
@@ -173,6 +195,24 @@ Future<ImportPreview?> _decrypt(
     }
   }
   return null;
+}
+
+Future<PreparedExport> _prepareExport(
+  BuildContext context, {
+  required String? password,
+  bool allowPartial = false,
+}) {
+  if (password == null) {
+    return BackupService.prepareExport(allowPartial: allowPartial);
+  }
+  return _withProgress(
+    context,
+    context.l10n.exportEncrypting,
+    () => BackupService.prepareExport(
+      password: password,
+      allowPartial: allowPartial,
+    ),
+  );
 }
 
 /// 执行耗时操作（加解密）期间显示不可关闭的进度对话框。

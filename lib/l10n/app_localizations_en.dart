@@ -726,11 +726,14 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count cards couldn\'t be read, so export was cancelled to avoid an incomplete backup',
-      one: '1 card couldn\'t be read, so export was cancelled to avoid an incomplete backup',
+          '$count cards couldn\'t be read. You can cancel, or export the remaining cards.',
+      one: '1 card couldn\'t be read. You can cancel, or export the remaining cards.',
     );
     return '$_temp0';
   }
+
+  @override
+  String get exportPartialConfirm => 'Export remaining cards';
 
   @override
   String get importPasswordTitle => 'Enter backup password';
@@ -921,11 +924,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String fieldErrorInvalidValue(String field) {
     return 'field \"$field\" has an unrecognized value';
-  }
-
-  @override
-  String fieldErrorOutOfRange(String field) {
-    return 'field \"$field\" is out of range';
   }
 
   @override
