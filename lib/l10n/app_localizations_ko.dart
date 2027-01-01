@@ -672,6 +672,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportFailed => '내보내기에 실패했습니다. 다시 시도해 주세요';
 
   @override
+  String exportUnreadableCards(int count) {
+    return '카드 $count장을 읽을 수 없습니다. 내보내기를 취소하거나 나머지 카드만 내보낼 수 있습니다.';
+  }
+
+  @override
+  String get exportPartialConfirm => '나머지 카드 내보내기';
+
+  @override
   String get importPasswordTitle => '백업 비밀번호 입력';
 
   @override
@@ -814,6 +822,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String fieldErrorInvalidDate(String field) {
     return '\"$field\" 필드는 올바른 날짜가 아닙니다';
+  }
+
+  @override
+  String fieldErrorInvalidValue(String field) {
+    return '\"$field\" 필드의 값을 인식할 수 없습니다';
   }
 
   @override

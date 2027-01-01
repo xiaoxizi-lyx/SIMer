@@ -721,6 +721,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportFailed => 'Export failed. Please try again.';
 
   @override
+  String exportUnreadableCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count cards couldn\'t be read. You can cancel, or export the remaining cards.',
+      one: '1 card couldn\'t be read. You can cancel, or export the remaining cards.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exportPartialConfirm => 'Export remaining cards';
+
+  @override
   String get importPasswordTitle => 'Enter backup password';
 
   @override
@@ -904,6 +919,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String fieldErrorInvalidDate(String field) {
     return 'field \"$field\" is not a valid date';
+  }
+
+  @override
+  String fieldErrorInvalidValue(String field) {
+    return 'field \"$field\" has an unrecognized value';
   }
 
   @override

@@ -91,7 +91,12 @@ class AuthProvider extends ChangeNotifier {
     _maskSensitiveInfo = prefs.getBool(_maskKey) ?? true;
 
     final availability = await _backend.availability();
-    _deviceSecure = availability == AuthAvailability.available;
+    // 查询失败时不能断定设备没有锁屏。应用锁已开启说明此前可以验证身份。
+    if (availability != AuthAvailability.error) {
+      _deviceSecure = availability == AuthAvailability.available;
+    } else if (_lockEnabled) {
+      _deviceSecure = true;
+    }
     if (_lockEnabled) {
       if (availability == AuthAvailability.notConfigured) {
         // 设备已移除锁屏（移除时系统本身要求验证原密码），无法再验证身份
@@ -151,20 +156,29 @@ class AuthProvider extends ChangeNotifier {
   ) async {
     if (_lockEnabled == enabled) return null;
     final availability = await _backend.availability();
-    _deviceSecure = availability == AuthAvailability.available;
-    if (enabled && !_deviceSecure) {
+    // 查询失败时不要把设备标成“未设置锁屏”，否则设置页会给出错误提示。
+    if (availability != AuthAvailability.error) {
+      _deviceSecure = availability == AuthAvailability.available;
+    }
+    if (enabled && availability == AuthAvailability.notConfigured) {
       notifyListeners();
       return LockToggleError.deviceNotSecure;
     }
-    if (availability == AuthAvailability.available) {
+    // 开启或关闭时，只要设备不是明确未设置锁屏，就先验证身份。
+    // 查询失败时也发起验证，避免把“查不到”说成“需要先设置锁屏”。
+    final mustAuthenticate = availability != AuthAvailability.notConfigured;
+    if (mustAuthenticate) {
       _authenticating = true;
       notifyListeners();
-      final AuthResult result;
+      AuthResult result;
       try {
         result = await _backend.authenticate(prompt);
+      } on Exception {
+        result = AuthResult.failed;
       } finally {
         _authenticating = false;
         _backgroundedAt = null;
+        notifyListeners();
       }
       if (result != AuthResult.success) {
         notifyListeners();
@@ -175,6 +189,7 @@ class AuthProvider extends ChangeNotifier {
     }
     _lockEnabled = enabled;
     _locked = false;
+    if (enabled) _deviceSecure = true;
     notifyListeners();
     await _savePref((p) => p.setBool(_lockEnabledKey, enabled));
     return null;

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simer/models/enums.dart';
 import 'package:simer/models/feature_set.dart';
+import 'package:simer/models/json_utils.dart';
 import 'package:simer/models/sim_card.dart';
 import 'package:simer/models/tag.dart';
 
@@ -85,10 +86,91 @@ void main() {
     expect(card.formattedIccid, '8986 0012 3456 7890 1234');
   });
 
+  test('损坏的功能 JSON 不会抛错', () {
+    expect(FeatureSet.fromJsonString('{broken').supportedCount, 0);
+    expect(
+      FeatureSet.fromJsonString('{"voice":{"supported":"yes"}}').supportedCount,
+      0,
+    );
+  });
+
+  test('单项功能损坏时保留其余功能和备注', () {
+    final features = FeatureSet.fromJsonString(
+      '{"voice":{"supported":"yes"},"sms":{"supported":true,"note":"保号"}}',
+    );
+    expect(features[Feature.voice].supported, isFalse);
+    expect(features[Feature.sms].supported, isTrue);
+    expect(features[Feature.sms].note, '保号');
+  });
+
   test('功能备注可以清除', () {
     const item = FeatureItem(supported: true, note: 'a');
     expect(item.copyWith(note: null).note, isNull);
     expect(item.copyWith(supported: false).note, 'a');
+  });
+
+  test('无法识别的枚举和非法日期视为记录损坏', () {
+    expect(
+      () => SimCard.fromJson({
+        'uuid': 'u',
+        'carrierName': 'X',
+        'validityType': 'rollingg',
+      }),
+      throwsA(
+        isA<JsonFieldException>().having(
+          (e) => e.problem,
+          'problem',
+          JsonFieldProblem.invalidValue,
+        ),
+      ),
+    );
+    expect(
+      () => SimCard.fromJson({
+        'uuid': 'u',
+        'carrierName': 'X',
+        'expirationDate': '2026-02-31',
+      }),
+      throwsA(
+        isA<JsonFieldException>().having(
+          (e) => e.problem,
+          'problem',
+          JsonFieldProblem.invalidDate,
+        ),
+      ),
+    );
+  });
+
+  test('超出表单范围的天数不会丢弃整张卡', () {
+    final rolling = SimCard.fromJson({
+      'uuid': 'u',
+      'carrierName': 'X',
+      'rollingDays': 0,
+    });
+    expect(rolling.rollingDays, 0);
+
+    final longCycle = SimCard.fromJson({
+      'uuid': 'u',
+      'carrierName': 'X',
+      'rollingDays': 5000,
+    });
+    expect(longCycle.rollingDays, 5000);
+
+    expect(
+      SimCard.fromJson({
+        'uuid': 'u',
+        'carrierName': 'X',
+        'reminderDaysBefore': -3,
+      }).reminderDaysBefore,
+      0,
+    );
+    expect(
+      SimCard.fromJson({
+        'uuid': 'u',
+        'carrierName': 'X',
+        'reminderDaysBefore': 400,
+      }).reminderDaysBefore,
+      365,
+    );
   });
 
   test('未入库的不同标签不相等', () {

@@ -667,6 +667,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportFailed => '导出失败，请重试';
 
   @override
+  String exportUnreadableCards(int count) {
+    return '有 $count 张卡片无法读取。可以取消导出，或只导出其余卡片。';
+  }
+
+  @override
+  String get exportPartialConfirm => '仍导出其余卡片';
+
+  @override
   String get importPasswordTitle => '输入备份密码';
 
   @override
@@ -809,6 +817,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String fieldErrorInvalidDate(String field) {
     return '字段 \"$field\" 不是有效的日期';
+  }
+
+  @override
+  String fieldErrorInvalidValue(String field) {
+    return '字段 \"$field\" 的值无法识别';
   }
 
   @override
@@ -1911,6 +1924,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get exportFailed => '匯出失敗，請重試';
 
   @override
+  String exportUnreadableCards(int count) {
+    return '有 $count 張卡片無法讀取。可以取消匯出，或只匯出其餘卡片。';
+  }
+
+  @override
+  String get exportPartialConfirm => '仍匯出其餘卡片';
+
+  @override
   String get importPasswordTitle => '輸入備份密碼';
 
   @override
@@ -2053,6 +2074,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String fieldErrorInvalidDate(String field) {
     return '欄位 \"$field\" 不是有效的日期';
+  }
+
+  @override
+  String fieldErrorInvalidValue(String field) {
+    return '欄位 \"$field\" 的值無法識別';
   }
 
   @override

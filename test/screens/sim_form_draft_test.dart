@@ -91,6 +91,28 @@ void main() {
       expect(draft.cardColor, const Color(0xFF000000));
     });
 
+    test('复制激活码时，填写了确认码会带上确认码必需标志', () {
+      final draft = SimFormDraft.create(usedColors: {})
+        ..type = SimType.esim
+        ..smdpAddress.text = 'rsp.example.com'
+        ..matchingId.text = 'ABC-123'
+        ..confirmationCode.text = '2468';
+      expect(draft.activationLpaString(), r'LPA:1$rsp.example.com$ABC-123$$1');
+      expect(
+        QrParserService.forCard(draft.build(newUuid: 'u'))!.toLpaString(),
+        draft.activationLpaString(),
+      );
+    });
+
+    test('无期限卡保存时不会写出超出范围的提醒天数', () {
+      final draft = SimFormDraft.create(usedColors: {})
+        ..carrierName = 'KT'
+        ..validityType = ValidityType.noExpiration
+        ..reminderDays.text = '400';
+      expect(draft.invalidSections(), isEmpty);
+      expect(draft.build(newUuid: 'u').reminderDaysBefore, 365);
+    });
+
     test('填入激活码时不覆盖已填写的确认码，并记录确认码必需标志', () {
       final draft = SimFormDraft.create(usedColors: {})
         ..confirmationCode.text = '1234';
@@ -100,6 +122,23 @@ void main() {
       expect(draft.matchingId.text, 'ABC');
       expect(draft.confirmationCode.text, '1234');
       expect(draft.confirmationCodeRequired, isTrue);
+      expect(draft.showsConfirmationCodeRequired, isTrue);
+      draft.smdpAddress.text = 'other.example.net';
+      draft.confirmationCode.text = '';
+      expect(draft.showsConfirmationCodeRequired, isFalse);
+    });
+
+    test('未扫码或原码不带确认码标志时，填写确认码不显示原码提示', () {
+      final draft = SimFormDraft.create(usedColors: {})
+        ..type = SimType.esim
+        ..confirmationCode.text = '2468';
+      expect(draft.showsConfirmationCodeRequired, isFalse);
+
+      draft.applyActivationCode(
+        QrParserService.parse(r'LPA:1$rsp.example.com$ABC'),
+      );
+      draft.confirmationCode.text = '2468';
+      expect(draft.showsConfirmationCodeRequired, isFalse);
     });
 
     test('编辑时未改动则 hasChanges 为 false，改动后为 true', () {

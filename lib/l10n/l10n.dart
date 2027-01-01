@@ -179,6 +179,7 @@ extension BackupRecordErrorMessage on BackupRecordError {
             JsonFieldProblem.notNumber => l.fieldErrorNotNumber(field),
             JsonFieldProblem.notBoolean => l.fieldErrorNotBoolean(field),
             JsonFieldProblem.invalidDate => l.fieldErrorInvalidDate(field),
+            JsonFieldProblem.invalidValue => l.fieldErrorInvalidValue(field),
             JsonFieldProblem.notObject => l.fieldErrorNotObject(field),
             JsonFieldProblem.notTextList => l.fieldErrorNotTextList(field),
             JsonFieldProblem.notIntegerList => l.fieldErrorNotIntegerList(

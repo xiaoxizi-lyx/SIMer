@@ -61,6 +61,17 @@ class SimCard {
   /// 默认提前提醒天数。
   static const int defaultReminderDays = 7;
 
+  /// 滚动有效期允许的天数范围，与添加/编辑表单一致。
+  static const int minRollingDays = 1;
+  static const int maxRollingDays = 3650;
+
+  /// 计算到期日时使用的滚动天数上限。导入仍保留原值，但避免超出 [DateTime] 范围。
+  static const int maxRollingDaysForCalculation = 36500;
+
+  /// 提前提醒天数范围，与添加/编辑表单一致。
+  static const int minReminderDays = 0;
+  static const int maxReminderDays = 365;
+
   /// 备份中缺少卡片颜色时使用的默认色（靛蓝紫）。
   static const int defaultCardColor = 0xFF5E5CE6;
 
@@ -138,7 +149,10 @@ class SimCard {
       case ValidityType.rolling:
         final days = rollingDays;
         if (days == null || days <= 0) return null;
-        return CalendarDate.addDays(rollingBaseDate, days);
+        final capped = days > maxRollingDaysForCalculation
+            ? maxRollingDaysForCalculation
+            : days;
+        return CalendarDate.addDays(rollingBaseDate, capped);
       case ValidityType.noExpiration:
         return null;
     }
@@ -343,7 +357,12 @@ class SimCard {
     // 过期改为按日期实时计算；归档改用归档时间，原激活状态已无法得知，按未激活处理。
     final legacyStatus = json.optString('status');
     final activationStatus = json.containsKey('activationStatus')
-        ? ActivationStatus.fromString(json.optString('activationStatus'))
+        ? _readEnum(
+            json,
+            'activationStatus',
+            ActivationStatus.tryParse,
+            ActivationStatus.active,
+          )
         : (legacyStatus == 'inactive' || legacyStatus == 'archived'
               ? ActivationStatus.inactive
               : ActivationStatus.active);
@@ -353,7 +372,7 @@ class SimCard {
 
     return SimCard(
       uuid: json.reqString('uuid'),
-      type: SimType.fromString(json.optString('type')),
+      type: _readEnum(json, 'type', SimType.tryParse, SimType.physicalSim),
       activationStatus: activationStatus,
       archivedAt: archivedAt,
       iccid: json.optString('iccid'),
@@ -363,13 +382,19 @@ class SimCard {
       phoneNumbers: json.stringList('phoneNumbers'),
       source: json.optString('source'),
       notes: json.optString('notes'),
-      validityType: ValidityType.fromString(json.optString('validityType')),
+      validityType: _readEnum(
+        json,
+        'validityType',
+        ValidityType.tryParse,
+        ValidityType.noExpiration,
+      ),
       activationDate: json.optCalendarDate('activationDate'),
       expirationDate: json.optCalendarDate('expirationDate'),
+      // 1.x 表单和当前「无期限」保存路径都可能写出超出表单范围的天数。
+      // 丢掉整张卡会让加密备份无法挽回，因此保留滚动天数，并把提醒天数收进允许范围。
       rollingDays: json.optInt('rollingDays'),
       lastUsedDate: json.optCalendarDate('lastUsedDate'),
-      reminderDaysBefore:
-          json.optInt('reminderDaysBefore') ?? defaultReminderDays,
+      reminderDaysBefore: _readReminderDays(json),
       dataBalanceMB: json.optDouble('dataBalanceMB'),
       dataTotalMB: json.optDouble('dataTotalMB'),
       voiceMinutesRemaining: json.optDouble('voiceMinutesRemaining'),
@@ -388,6 +413,31 @@ class SimCard {
       createdAt: json.optDateTime('createdAt'),
       updatedAt: updatedAt,
     );
+  }
+
+  /// 备份字段缺失或为 null 时用 [fallback]；有值但无法识别时视为记录损坏。
+  static T _readEnum<T>(
+    Map<String, dynamic> json,
+    String key,
+    T? Function(String? value) parse,
+    T fallback,
+  ) {
+    final raw = json.optString(key);
+    if (raw == null) return fallback;
+    final parsed = parse(raw);
+    if (parsed == null) {
+      throw JsonFieldException(key, JsonFieldProblem.invalidValue);
+    }
+    return parsed;
+  }
+
+  /// 提醒天数缺失时用默认值；超出表单范围时收进 [minReminderDays]–[maxReminderDays]。
+  static int _readReminderDays(Map<String, dynamic> json) {
+    final value = json.optInt('reminderDaysBefore');
+    if (value == null) return defaultReminderDays;
+    if (value < minReminderDays) return minReminderDays;
+    if (value > maxReminderDays) return maxReminderDays;
+    return value;
   }
 
   @override

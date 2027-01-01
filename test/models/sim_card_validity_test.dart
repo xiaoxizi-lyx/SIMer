@@ -102,6 +102,19 @@ void main() {
       expect(card.validityStateOn(_today), ValidityState.expiringSoon);
     });
 
+    test('滚动天数过大时仍能计算到期日，不会抛错', () {
+      final card = _card(
+        validityType: ValidityType.rolling,
+        rollingDays: 99999999,
+        lastUsedDate: DateTime(2026, 1, 1),
+      );
+      expect(
+        card.effectiveExpirationDate,
+        DateTime(2026, 1, 1 + SimCard.maxRollingDaysForCalculation),
+      );
+      expect(card.rollingDays, 99999999);
+    });
+
     test('滚动天数为空或非正数时为「未设定」', () {
       expect(
         _card(validityType: ValidityType.rolling).validityStateOn(_today),
@@ -122,6 +135,23 @@ void main() {
     expect(card.effectiveExpirationDate, isNull);
     expect(card.validityStateOn(_today), ValidityState.unlimited);
     expect(card.isExpired, isFalse);
+  });
+
+  test('不存在的日期不会被归一化成另一天', () {
+    expect(CalendarDate.tryParse('2026-02-31'), isNull);
+    expect(CalendarDate.tryParse('2026-13-01'), isNull);
+    expect(CalendarDate.tryParse('20260231'), isNull);
+    expect(CalendarDate.tryParseTimestamp('2026-02-28T25:00:00'), isNull);
+    expect(
+      CalendarDate.tryParse('2026-09-19T21:15:30.123'),
+      DateTime(2026, 9, 19),
+    );
+    expect(CalendarDate.tryParse('2026-02-31T10:00:00'), isNull);
+    expect(CalendarDate.tryParse('2024-02-29'), DateTime(2024, 2, 29));
+    expect(
+      CalendarDate.tryParse('2026-09-19T21:15:30.123'),
+      DateTime(2026, 9, 19),
+    );
   });
 
   test('天数按日历日计算，不受具体时刻影响', () {

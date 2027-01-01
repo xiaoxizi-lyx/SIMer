@@ -109,6 +109,112 @@ void main() {
       expect(tag.message(zh), '第 1 个标签：缺少字段 "name"');
     });
 
+    test('备份里损坏的功能项会跳过该卡片并报告', () {
+      final data = BackupCodec.decode(
+        jsonEncode({
+          'formatVersion': 2,
+          'simCards': [
+            _card('ok').toJson(),
+            {
+              'uuid': 'bad-feature',
+              'carrierName': 'A',
+              'features': {
+                'voice': {'supported': 'yes'},
+              },
+            },
+          ],
+        }),
+      );
+      expect(data.cards.map((c) => c.uuid), ['ok']);
+      expect(data.errors, hasLength(1));
+      expect(data.errors.single.field, 'supported');
+      expect(data.errors.single.problem, JsonFieldProblem.notBoolean);
+    });
+
+    test('非法日期和未知枚举会跳过该卡片', () {
+      final data = BackupCodec.decode(
+        jsonEncode({
+          'formatVersion': 2,
+          'simCards': [
+            _card('ok').toJson(),
+            {
+              'uuid': 'bad-date',
+              'carrierName': 'A',
+              'expirationDate': '2026-02-31',
+            },
+            {
+              'uuid': 'bad-enum',
+              'carrierName': 'A',
+              'validityType': 'rollingg',
+            },
+          ],
+        }),
+      );
+      expect(data.cards.map((c) => c.uuid), ['ok']);
+      expect(data.errors, hasLength(2));
+      expect(
+        data.errors.map((e) => e.problem),
+        containsAll([
+          JsonFieldProblem.invalidDate,
+          JsonFieldProblem.invalidValue,
+        ]),
+      );
+    });
+
+    test('1.x 备份里超出表单范围的天数仍能导入', () {
+      final data = BackupCodec.decode(
+        jsonEncode({
+          'version': 1,
+          'simCards': [
+            {
+              'uuid': 'legacy-range',
+              'carrierName': 'A',
+              'status': 'active',
+              'validityType': 'rolling',
+              'rollingDays': 0,
+              'reminderDaysBefore': 400,
+            },
+            {
+              'uuid': 'legacy-long',
+              'carrierName': 'B',
+              'status': 'active',
+              'validityType': 'rolling',
+              'rollingDays': 5000,
+              'reminderDaysBefore': -1,
+            },
+          ],
+        }),
+      );
+      expect(data.cards, hasLength(2));
+      expect(data.errors, isEmpty);
+      expect(data.cards[0].rollingDays, 0);
+      expect(data.cards[0].reminderDaysBefore, 365);
+      expect(data.cards[1].rollingDays, 5000);
+      expect(data.cards[1].reminderDaysBefore, 0);
+    });
+
+    test('滚动天数大到会超出日期范围时仍能导入并计算到期日', () {
+      final data = BackupCodec.decode(
+        jsonEncode({
+          'version': 1,
+          'simCards': [
+            {
+              'uuid': 'legacy-huge',
+              'carrierName': 'A',
+              'status': 'active',
+              'validityType': 'rolling',
+              'rollingDays': 99999999,
+              'lastUsedDate': '2026-01-01',
+            },
+          ],
+        }),
+      );
+      final card = data.cards.single;
+      expect(data.errors, isEmpty);
+      expect(card.rollingDays, 99999999);
+      expect(card.effectiveExpirationDate, isNotNull);
+    });
+
     test('缺少可选字段时使用默认值而不是失败', () {
       final data = BackupCodec.decode(
         jsonEncode({

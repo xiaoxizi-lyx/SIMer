@@ -1315,6 +1315,18 @@ abstract class AppLocalizations {
   /// **'导出失败，请重试'**
   String get exportFailed;
 
+  /// No description provided for @exportUnreadableCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 张卡片无法读取。可以取消导出，或只导出其余卡片。'**
+  String exportUnreadableCards(int count);
+
+  /// No description provided for @exportPartialConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍导出其余卡片'**
+  String get exportPartialConfirm;
+
   /// No description provided for @importPasswordTitle.
   ///
   /// In zh, this message translates to:
@@ -1524,6 +1536,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'字段 \"{field}\" 不是有效的日期'**
   String fieldErrorInvalidDate(String field);
+
+  /// No description provided for @fieldErrorInvalidValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'字段 \"{field}\" 的值无法识别'**
+  String fieldErrorInvalidValue(String field);
 
   /// No description provided for @fieldErrorNotObject.
   ///
