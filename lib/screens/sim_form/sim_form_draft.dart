@@ -168,9 +168,8 @@ class SimFormDraft extends ChangeNotifier {
     colorAutoAssigned = false;
   });
 
-  /// 当前是否应提示安装需要确认码。换了 SM-DP+ 地址后，不再沿用原码的标志。
+  /// 当前是否应提示安装需要确认码。只看原激活码自带的标志；换了 SM-DP+ 地址后不再沿用。
   bool get showsConfirmationCodeRequired {
-    if (confirmationCode.text.trim().isNotEmpty) return true;
     final raw = qrCodeRawData?.trim();
     if (raw == null || raw.isEmpty) return false;
     final scanned = QrParserService.parse(raw).code;

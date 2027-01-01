@@ -128,6 +128,19 @@ void main() {
       expect(draft.showsConfirmationCodeRequired, isFalse);
     });
 
+    test('未扫码或原码不带确认码标志时，填写确认码不显示原码提示', () {
+      final draft = SimFormDraft.create(usedColors: {})
+        ..type = SimType.esim
+        ..confirmationCode.text = '2468';
+      expect(draft.showsConfirmationCodeRequired, isFalse);
+
+      draft.applyActivationCode(
+        QrParserService.parse(r'LPA:1$rsp.example.com$ABC'),
+      );
+      draft.confirmationCode.text = '2468';
+      expect(draft.showsConfirmationCodeRequired, isFalse);
+    });
+
     test('编辑时未改动则 hasChanges 为 false，改动后为 true', () {
       final card = SimCard(
         id: 1,
