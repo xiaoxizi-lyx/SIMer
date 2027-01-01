@@ -46,6 +46,7 @@
   "lockTimeoutMinute1": "After 1 minute",
   "lockTimeoutMinutes5": "After 5 minutes",
   "authPromptTitle": "Verify your identity",
+  "authPromptHint": "Use your fingerprint, face or device PIN",
   "authPromptReason": "Verify your identity to access SIMer",
   "authNoticeLockDisabled": "This device no longer has a screen lock or biometrics, so the app lock was turned off.",
   "authErrorLockedOut": "Too many attempts. Try again later or use your device PIN, pattern or password.",

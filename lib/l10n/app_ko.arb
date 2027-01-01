@@ -46,6 +46,7 @@
   "lockTimeoutMinute1": "1분 후",
   "lockTimeoutMinutes5": "5분 후",
   "authPromptTitle": "본인 인증",
+  "authPromptHint": "지문, 얼굴 인식 또는 기기 비밀번호 사용",
   "authPromptReason": "SIMer에 접근하려면 본인 인증을 진행해 주세요",
   "authNoticeLockDisabled": "기기에 화면 잠금이나 생체 인증이 해제되어 앱 잠금이 자동으로 꺼졌습니다",
   "authErrorLockedOut": "시도 횟수가 너무 많습니다. 잠시 후 다시 시도하거나 기기 PIN/비밀번호를 사용해 주세요",

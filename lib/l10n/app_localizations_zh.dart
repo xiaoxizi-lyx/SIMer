@@ -148,6 +148,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authPromptTitle => '验证身份';
 
   @override
+  String get authPromptHint => '使用指纹、面容或设备密码';
+
+  @override
   String get authPromptReason => '请验证身份以访问 SIMer';
 
   @override
@@ -1403,6 +1406,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get authPromptTitle => '驗證身分';
+
+  @override
+  String get authPromptHint => '使用指紋、臉部辨識或裝置密碼';
 
   @override
   String get authPromptReason => '請驗證身分以存取 SIMer';

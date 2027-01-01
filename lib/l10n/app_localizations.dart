@@ -379,6 +379,12 @@ abstract class AppLocalizations {
   /// **'验证身份'**
   String get authPromptTitle;
 
+  /// No description provided for @authPromptHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用指纹、面容或设备密码'**
+  String get authPromptHint;
+
   /// No description provided for @authPromptReason.
   ///
   /// In zh, this message translates to:

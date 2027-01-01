@@ -148,6 +148,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get authPromptTitle => '本人確認';
 
   @override
+  String get authPromptHint => '指紋・顔認証または端末のPINを使用';
+
+  @override
   String get authPromptReason => 'SIMerにアクセスするには本人確認を行ってください';
 
   @override

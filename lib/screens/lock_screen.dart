@@ -107,6 +107,7 @@ class _LockScreenState extends State<LockScreen>
       context.read<AuthProvider>().authenticate(
         AuthPrompt(
           title: l.authPromptTitle,
+          hint: l.authPromptHint,
           reason: l.authPromptReason,
           cancel: l.commonCancel,
         ),

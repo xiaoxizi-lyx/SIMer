@@ -21,11 +21,15 @@ enum AuthResult { success, cancelled, noCredentials, lockedOut, failed }
 class AuthPrompt {
   const AuthPrompt({
     required this.title,
+    required this.hint,
     required this.reason,
     required this.cancel,
   });
 
   final String title;
+
+  /// 副标题；Android 9 及以下的密码验证页只显示标题和这一行，不显示 [reason]。
+  final String hint;
   final String reason;
   final String cancel;
 }
@@ -64,6 +68,7 @@ class LocalAuthBackend implements AuthBackend {
         authMessages: [
           AndroidAuthMessages(
             signInTitle: prompt.title,
+            signInHint: prompt.hint,
             cancelButton: prompt.cancel,
           ),
         ],

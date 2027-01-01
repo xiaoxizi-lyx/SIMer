@@ -46,6 +46,7 @@
   "lockTimeoutMinute1": "1分後",
   "lockTimeoutMinutes5": "5分後",
   "authPromptTitle": "本人確認",
+  "authPromptHint": "指紋・顔認証または端末のPINを使用",
   "authPromptReason": "SIMerにアクセスするには本人確認を行ってください",
   "authNoticeLockDisabled": "端末の画面ロックまたは生体認証が解除されたため、アプリロックは自動的にオフになりました",
   "authErrorLockedOut": "試行回数が多すぎます。しばらくしてから再試行するか、端末のPIN・パスワードを使用してください",

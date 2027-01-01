@@ -148,6 +148,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get authPromptTitle => '본인 인증';
 
   @override
+  String get authPromptHint => '지문, 얼굴 인식 또는 기기 비밀번호 사용';
+
+  @override
   String get authPromptReason => 'SIMer에 접근하려면 본인 인증을 진행해 주세요';
 
   @override

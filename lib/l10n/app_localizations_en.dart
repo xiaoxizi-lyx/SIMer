@@ -150,6 +150,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authPromptTitle => 'Verify your identity';
 
   @override
+  String get authPromptHint => 'Use your fingerprint, face or device PIN';
+
+  @override
   String get authPromptReason => 'Verify your identity to access SIMer';
 
   @override
