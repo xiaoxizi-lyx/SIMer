@@ -15,6 +15,7 @@ final AppLocalizations ko = lookupAppLocalizations(const Locale('ko'));
 /// 测试中传给身份验证的对话框文字。
 const AuthPrompt testPrompt = AuthPrompt(
   title: 'title',
+  hint: 'hint',
   reason: 'reason',
   cancel: 'cancel',
 );

@@ -182,6 +182,7 @@ class SettingsScreen extends StatelessWidget {
         value,
         AuthPrompt(
           title: l.authPromptTitle,
+          hint: l.authPromptHint,
           reason: l.authPromptReason,
           cancel: l.commonCancel,
         ),

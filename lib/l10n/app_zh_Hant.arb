@@ -46,6 +46,7 @@
   "lockTimeoutMinute1": "1 分鐘後",
   "lockTimeoutMinutes5": "5 分鐘後",
   "authPromptTitle": "驗證身分",
+  "authPromptHint": "使用指紋、臉部辨識或裝置密碼",
   "authPromptReason": "請驗證身分以存取 SIMer",
   "authNoticeLockDisabled": "裝置已不再設定螢幕鎖定密碼或生物辨識，應用程式鎖定已自動關閉",
   "authErrorLockedOut": "嘗試次數過多，請稍後再試或使用裝置密碼",
