@@ -141,6 +141,29 @@ void main() {
       expect(code.toLpaString(), r'LPA:1$rsp.example.com$ABC-123$$1');
     });
 
+    test('换了 SM-DP+ 地址后不再沿用原确认码标志', () {
+      final code = QrParserService.forCard(
+        esim(
+          smdp: 'other.example.net',
+          matchingId: 'XYZ',
+          raw: r'LPA:1$rsp.example.com$ABC$1.2.3$1',
+        ),
+      )!;
+      expect(code.toLpaString(), r'LPA:1$other.example.net$XYZ');
+    });
+
+    test('换了服务器但填写了确认码时仍标明需要确认码', () {
+      final code = QrParserService.forCard(
+        esim(
+          smdp: 'other.example.net',
+          matchingId: 'XYZ',
+          confirmationCode: '2468',
+          raw: r'LPA:1$rsp.example.com$ABC$1.2.3$1',
+        ),
+      )!;
+      expect(code.toLpaString(), r'LPA:1$other.example.net$XYZ$$1');
+    });
+
     test('原码没有确认码标志时，填写确认码后仍会补上', () {
       final code = QrParserService.forCard(
         esim(confirmationCode: '2468', raw: r'LPA:1$rsp.example.com$ABC-123'),

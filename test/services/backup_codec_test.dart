@@ -171,6 +171,28 @@ void main() {
       expect(data.cards[1].reminderDaysBefore, 0);
     });
 
+    test('滚动天数大到会超出日期范围时仍能导入并计算到期日', () {
+      final data = BackupCodec.decode(
+        jsonEncode({
+          'version': 1,
+          'simCards': [
+            {
+              'uuid': 'legacy-huge',
+              'carrierName': 'A',
+              'status': 'active',
+              'validityType': 'rolling',
+              'rollingDays': 99999999,
+              'lastUsedDate': '2026-01-01',
+            },
+          ],
+        }),
+      );
+      final card = data.cards.single;
+      expect(data.errors, isEmpty);
+      expect(card.rollingDays, 99999999);
+      expect(card.effectiveExpirationDate, isNotNull);
+    });
+
     test('缺少可选字段时使用默认值而不是失败', () {
       final data = BackupCodec.decode(
         jsonEncode({

@@ -122,6 +122,10 @@ void main() {
       expect(draft.matchingId.text, 'ABC');
       expect(draft.confirmationCode.text, '1234');
       expect(draft.confirmationCodeRequired, isTrue);
+      expect(draft.showsConfirmationCodeRequired, isTrue);
+      draft.smdpAddress.text = 'other.example.net';
+      draft.confirmationCode.text = '';
+      expect(draft.showsConfirmationCodeRequired, isFalse);
     });
 
     test('编辑时未改动则 hasChanges 为 false，改动后为 true', () {

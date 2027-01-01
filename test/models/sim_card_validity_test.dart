@@ -102,6 +102,19 @@ void main() {
       expect(card.validityStateOn(_today), ValidityState.expiringSoon);
     });
 
+    test('滚动天数过大时仍能计算到期日，不会抛错', () {
+      final card = _card(
+        validityType: ValidityType.rolling,
+        rollingDays: 99999999,
+        lastUsedDate: DateTime(2026, 1, 1),
+      );
+      expect(
+        card.effectiveExpirationDate,
+        DateTime(2026, 1, 1 + SimCard.maxRollingDaysForCalculation),
+      );
+      expect(card.rollingDays, 99999999);
+    });
+
     test('滚动天数为空或非正数时为「未设定」', () {
       expect(
         _card(validityType: ValidityType.rolling).validityStateOn(_today),

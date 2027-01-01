@@ -65,6 +65,9 @@ class SimCard {
   static const int minRollingDays = 1;
   static const int maxRollingDays = 3650;
 
+  /// 计算到期日时使用的滚动天数上限。导入仍保留原值，但避免超出 [DateTime] 范围。
+  static const int maxRollingDaysForCalculation = 36500;
+
   /// 提前提醒天数范围，与添加/编辑表单一致。
   static const int minReminderDays = 0;
   static const int maxReminderDays = 365;
@@ -146,7 +149,10 @@ class SimCard {
       case ValidityType.rolling:
         final days = rollingDays;
         if (days == null || days <= 0) return null;
-        return CalendarDate.addDays(rollingBaseDate, days);
+        final capped = days > maxRollingDaysForCalculation
+            ? maxRollingDaysForCalculation
+            : days;
+        return CalendarDate.addDays(rollingBaseDate, capped);
       case ValidityType.noExpiration:
         return null;
     }

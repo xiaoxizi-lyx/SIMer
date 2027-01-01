@@ -152,8 +152,8 @@ abstract final class QrParserService {
 
   /// 卡片保存的 eSIM 激活码，用于重新生成二维码；信息不完整或格式不正确时为 null。
   ///
-  /// SM-DP+ 地址未改时保留原码中的 OID。原码要求确认码，或用户填写了确认码时，
-  /// 都带上确认码必需标志。地址和匹配 ID 都未改、且标志也无需补上时，直接使用原码。
+  /// SM-DP+ 地址未改时保留原码中的 OID 与确认码标志。换了服务器后不再沿用原标志，
+  /// 但用户填写了确认码时仍标明安装需要确认码。地址和匹配 ID 都未改、且标志也无需补上时，直接使用原码。
   static LpaActivationCode? forCard(SimCard card) {
     final smdp = card.rspServerAddress?.trim() ?? '';
     final matchingId = card.activationCode?.trim() ?? '';
@@ -165,7 +165,7 @@ abstract final class QrParserService {
     final sameServer = scanned != null && scanned.smdpAddress == smdp;
     final confirmationCodeRequired =
         confirmationCode.isNotEmpty ||
-        (scanned?.confirmationCodeRequired ?? false);
+        (sameServer && scanned.confirmationCodeRequired);
     if (scanned != null &&
         sameServer &&
         scanned.matchingId == matchingId &&

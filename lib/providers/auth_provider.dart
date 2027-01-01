@@ -167,12 +167,15 @@ class AuthProvider extends ChangeNotifier {
     if (mustAuthenticate) {
       _authenticating = true;
       notifyListeners();
-      final AuthResult result;
+      AuthResult result;
       try {
         result = await _backend.authenticate(prompt);
+      } on Exception {
+        result = AuthResult.failed;
       } finally {
         _authenticating = false;
         _backgroundedAt = null;
+        notifyListeners();
       }
       if (result != AuthResult.success) {
         notifyListeners();

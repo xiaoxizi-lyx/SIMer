@@ -11,6 +11,7 @@ class FakeAuthBackend implements AuthBackend {
   AuthAvailability availabilityResult = AuthAvailability.available;
   AuthResult authResult = AuthResult.success;
   int authCalls = 0;
+  bool throwOnAuthenticate = false;
 
   @override
   Future<AuthAvailability> availability() async => availabilityResult;
@@ -18,6 +19,9 @@ class FakeAuthBackend implements AuthBackend {
   @override
   Future<AuthResult> authenticate(AuthPrompt prompt) async {
     authCalls++;
+    if (throwOnAuthenticate) {
+      throw Exception('platform channel failed');
+    }
     return authResult;
   }
 }
@@ -140,6 +144,23 @@ void main() {
     backend.authResult = AuthResult.success;
     expect(await auth.setLockEnabled(false, testPrompt), isNull);
     expect(auth.lockEnabled, isFalse);
+  });
+
+  test('关闭应用锁时验证接口抛错会提示失败，且开关不会卡住', () async {
+    final backend = FakeAuthBackend();
+    final auth = await _provider(backend);
+    await auth.authenticate(testPrompt);
+    backend
+      ..availabilityResult = AuthAvailability.error
+      ..throwOnAuthenticate = true
+      ..authCalls = 0;
+    expect(
+      await auth.setLockEnabled(false, testPrompt),
+      LockToggleError.authenticationFailed,
+    );
+    expect(auth.lockEnabled, isTrue);
+    expect(auth.isAuthenticating, isFalse);
+    expect(backend.authCalls, 1);
   });
 
   test('开启应用锁需要设备已设置锁屏并通过一次验证', () async {

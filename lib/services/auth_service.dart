@@ -83,6 +83,10 @@ class LocalAuthBackend implements AuthBackend {
         LocalAuthExceptionCode.biometricLockout => AuthResult.lockedOut,
         _ => AuthResult.failed,
       };
+    } on Exception catch (e) {
+      // 平台通道故障会抛出 PlatformException，不能让它穿过开关逻辑后界面毫无提示。
+      debugPrint('身份验证失败: $e');
+      return AuthResult.failed;
     }
   }
 }

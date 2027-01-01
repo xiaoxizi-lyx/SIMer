@@ -38,19 +38,26 @@ class EsimSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         FieldLabel(l.fieldConfirmationCode),
-        TextFormField(
-          controller: draft.confirmationCode,
-          style: mono,
-          decoration: InputDecoration(
-            hintText: l.formConfirmationHint,
-            helperText: draft.confirmationCodeRequired
-                ? l.formConfirmationRequired
-                : null,
-            helperMaxLines: 3,
-            helperStyle: draft.confirmationCodeRequired
-                ? const TextStyle(color: AppColors.countdownWarning)
-                : null,
-          ),
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            draft.smdpAddress,
+            draft.confirmationCode,
+          ]),
+          builder: (context, _) {
+            final required = draft.showsConfirmationCodeRequired;
+            return TextFormField(
+              controller: draft.confirmationCode,
+              style: mono,
+              decoration: InputDecoration(
+                hintText: l.formConfirmationHint,
+                helperText: required ? l.formConfirmationRequired : null,
+                helperMaxLines: 3,
+                helperStyle: required
+                    ? const TextStyle(color: AppColors.countdownWarning)
+                    : null,
+              ),
+            );
+          },
         ),
         const SizedBox(height: 12),
         Wrap(

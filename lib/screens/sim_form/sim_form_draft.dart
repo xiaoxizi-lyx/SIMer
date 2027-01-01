@@ -168,10 +168,21 @@ class SimFormDraft extends ChangeNotifier {
     colorAutoAssigned = false;
   });
 
+  /// 当前是否应提示安装需要确认码。换了 SM-DP+ 地址后，不再沿用原码的标志。
+  bool get showsConfirmationCodeRequired {
+    if (confirmationCode.text.trim().isNotEmpty) return true;
+    final raw = qrCodeRawData?.trim();
+    if (raw == null || raw.isEmpty) return false;
+    final scanned = QrParserService.parse(raw).code;
+    return scanned != null &&
+        scanned.smdpAddress == smdpAddress.text.trim() &&
+        scanned.confirmationCodeRequired;
+  }
+
   /// 当前表单对应的完整激活码，规则与卡片详情重新生成二维码时相同。
   ///
-  /// 字段不完整或地址格式不正确时为 null。原码带确认码标志，或填写了确认码时，
-  /// 都会带上确认码必需标志；SM-DP+ 地址未改时保留原 OID。
+  /// 字段不完整或地址格式不正确时为 null。SM-DP+ 地址未改时保留原 OID 与确认码标志；
+  /// 换了服务器后不再沿用原标志，但填写了确认码时仍会带上。
   String? activationLpaString() {
     if (type != SimType.esim) return null;
     return QrParserService.forCard(
