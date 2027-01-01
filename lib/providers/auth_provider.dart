@@ -156,6 +156,12 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return LockToggleError.deviceNotSecure;
     }
+    // 关闭应用锁时，查询失败不能当成“无需验证”：失败即拒绝，避免绕过身份验证。
+    // 设备确实没有锁屏时无法再验证，允许关闭（启动时也会自动关闭）。
+    if (!enabled && availability == AuthAvailability.error) {
+      notifyListeners();
+      return LockToggleError.authenticationFailed;
+    }
     if (availability == AuthAvailability.available) {
       _authenticating = true;
       notifyListeners();

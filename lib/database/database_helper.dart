@@ -387,14 +387,21 @@ class DatabaseHelper {
       }
     }
 
-    return [
-      for (final row in rows)
-        SimCard.fromMap(
-          row,
-          phoneNumbers: phones[row['id']] ?? [],
-          tagIds: tags[row['id']] ?? [],
-        ),
-    ];
+    final cards = <SimCard>[];
+    for (final row in rows) {
+      try {
+        cards.add(
+          SimCard.fromMap(
+            row,
+            phoneNumbers: phones[row['id']] ?? [],
+            tagIds: tags[row['id']] ?? [],
+          ),
+        );
+      } on Exception catch (e) {
+        debugPrint('跳过无法读取的卡片 ${row['id']}: $e');
+      }
+    }
+    return cards;
   }
 
   /// 以给定列表整体替换一张卡片的电话号码与标签关联。

@@ -237,6 +237,8 @@
   "fieldErrorNotNumber": "field \"{field}\" must be a number",
   "fieldErrorNotBoolean": "field \"{field}\" must be true or false",
   "fieldErrorInvalidDate": "field \"{field}\" is not a valid date",
+  "fieldErrorInvalidValue": "field \"{field}\" has an unrecognized value",
+  "fieldErrorOutOfRange": "field \"{field}\" is out of range",
   "fieldErrorNotObject": "field \"{field}\" must be an object",
   "fieldErrorNotTextList": "field \"{field}\" must be a list of text",
   "fieldErrorNotIntegerList": "field \"{field}\" must be a list of whole numbers",

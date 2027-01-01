@@ -79,11 +79,16 @@ class FeatureSet {
       ),
   });
 
+  /// 解析数据库中的功能 JSON。内容损坏时返回空集合，避免一张坏卡导致整表加载失败。
   factory FeatureSet.fromJsonString(String jsonString) {
     if (jsonString.isEmpty) return FeatureSet();
-    final decoded = jsonDecode(jsonString);
-    return decoded is Map<String, dynamic>
-        ? FeatureSet.fromJson(decoded)
-        : FeatureSet();
+    try {
+      final decoded = jsonDecode(jsonString);
+      return decoded is Map<String, dynamic>
+          ? FeatureSet.fromJson(decoded)
+          : FeatureSet();
+    } on FormatException {
+      return FeatureSet();
+    }
   }
 }

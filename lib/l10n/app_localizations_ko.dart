@@ -817,6 +817,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String fieldErrorInvalidValue(String field) {
+    return '\"$field\" 필드의 값을 인식할 수 없습니다';
+  }
+
+  @override
+  String fieldErrorOutOfRange(String field) {
+    return '\"$field\" 필드가 허용 범위를 벗어났습니다';
+  }
+
+  @override
   String fieldErrorNotObject(String field) {
     return '\"$field\" 필드는 객체여야 합니다';
   }

@@ -8,6 +8,8 @@ enum JsonFieldProblem {
   notNumber,
   notBoolean,
   invalidDate,
+  invalidValue,
+  outOfRange,
   notObject,
   notTextList,
   notIntegerList,
@@ -69,7 +71,7 @@ extension JsonReader on Map<String, dynamic> {
   DateTime? optDateTime(String key) {
     final value = optString(key);
     if (value == null || value.isEmpty) return null;
-    final parsed = DateTime.tryParse(value);
+    final parsed = CalendarDate.tryParseTimestamp(value);
     if (parsed == null) {
       throw JsonFieldException(key, JsonFieldProblem.invalidDate);
     }

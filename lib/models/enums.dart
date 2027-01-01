@@ -6,10 +6,15 @@ enum SimType {
   physicalSim,
   esim;
 
-  static SimType fromString(String? value) => SimType.values.firstWhere(
-    (e) => e.name == value,
-    orElse: () => SimType.physicalSim,
-  );
+  static SimType? tryParse(String? value) {
+    for (final item in values) {
+      if (item.name == value) return item;
+    }
+    return null;
+  }
+
+  static SimType fromString(String? value) =>
+      tryParse(value) ?? SimType.physicalSim;
 }
 
 /// 激活状态：由用户设置并持久化。
@@ -20,11 +25,15 @@ enum ActivationStatus {
   active,
   inactive;
 
+  static ActivationStatus? tryParse(String? value) {
+    for (final item in values) {
+      if (item.name == value) return item;
+    }
+    return null;
+  }
+
   static ActivationStatus fromString(String? value) =>
-      ActivationStatus.values.firstWhere(
-        (e) => e.name == value,
-        orElse: () => ActivationStatus.active,
-      );
+      tryParse(value) ?? ActivationStatus.active;
 }
 
 /// 有效性：根据有效期设置与当前日期实时计算，不持久化。
@@ -47,11 +56,15 @@ enum ValidityType {
   rolling,
   noExpiration;
 
+  static ValidityType? tryParse(String? value) {
+    for (final item in values) {
+      if (item.name == value) return item;
+    }
+    return null;
+  }
+
   static ValidityType fromString(String? value) =>
-      ValidityType.values.firstWhere(
-        (e) => e.name == value,
-        orElse: () => ValidityType.noExpiration,
-      );
+      tryParse(value) ?? ValidityType.noExpiration;
 }
 
 /// 首页的状态筛选项。

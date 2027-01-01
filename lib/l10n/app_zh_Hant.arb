@@ -237,6 +237,8 @@
   "fieldErrorNotNumber": "欄位 \"{field}\" 應為數字",
   "fieldErrorNotBoolean": "欄位 \"{field}\" 應為布林值",
   "fieldErrorInvalidDate": "欄位 \"{field}\" 不是有效的日期",
+  "fieldErrorInvalidValue": "欄位 \"{field}\" 的值無法識別",
+  "fieldErrorOutOfRange": "欄位 \"{field}\" 超出允許範圍",
   "fieldErrorNotObject": "欄位 \"{field}\" 應為物件",
   "fieldErrorNotTextList": "欄位 \"{field}\" 應為文字清單",
   "fieldErrorNotIntegerList": "欄位 \"{field}\" 應為整數清單",

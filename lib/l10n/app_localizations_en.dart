@@ -907,6 +907,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String fieldErrorInvalidValue(String field) {
+    return 'field \"$field\" has an unrecognized value';
+  }
+
+  @override
+  String fieldErrorOutOfRange(String field) {
+    return 'field \"$field\" is out of range';
+  }
+
+  @override
   String fieldErrorNotObject(String field) {
     return 'field \"$field\" must be an object';
   }

@@ -124,6 +124,17 @@ void main() {
     expect(card.isExpired, isFalse);
   });
 
+  test('不存在的日期不会被归一化成另一天', () {
+    expect(CalendarDate.tryParse('2026-02-31'), isNull);
+    expect(CalendarDate.tryParse('2026-13-01'), isNull);
+    expect(CalendarDate.tryParse('2026-02-31T10:00:00'), isNull);
+    expect(CalendarDate.tryParse('2024-02-29'), DateTime(2024, 2, 29));
+    expect(
+      CalendarDate.tryParse('2026-09-19T21:15:30.123'),
+      DateTime(2026, 9, 19),
+    );
+  });
+
   test('天数按日历日计算，不受具体时刻影响', () {
     expect(
       CalendarDate.daysBetween(

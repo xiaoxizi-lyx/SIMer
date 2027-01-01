@@ -1,3 +1,5 @@
+import '../../models/sim_card.dart';
+
 /// 表单字段的校验错误；界面层转换为当前语言的文字。
 enum FieldError {
   invalidIccid,
@@ -20,8 +22,8 @@ enum FieldError {
 ///
 /// 校验函数返回 [FieldError]，合法时返回 null。
 abstract final class SimFormValidators {
-  static const int maxRollingDays = 3650;
-  static const int maxReminderDays = 365;
+  static const int maxRollingDays = SimCard.maxRollingDays;
+  static const int maxReminderDays = SimCard.maxReminderDays;
 
   static final RegExp _iccid = RegExp(r'^\d{18,22}$');
   static final RegExp _numberNoise = RegExp(r'[,，\s]');

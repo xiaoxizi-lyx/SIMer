@@ -73,6 +73,35 @@ void main() {
     );
   });
 
+  test('功能 JSON 损坏时仍能加载其余卡片', () async {
+    final db = dbs.open('db');
+    await db.insertSimCard(_card('good'));
+    final raw = await db.database;
+    await raw.insert('sim_cards', {
+      'uuid': 'bad-features',
+      'type': 'physicalSim',
+      'activation_status': 'active',
+      'carrier_name': 'Broken',
+      'country_code': 'CN',
+      'validity_type': 'noExpiration',
+      'reminder_days_before': 7,
+      'features': '{broken',
+      'card_color': 1,
+      'created_at': DateTime.utc(2026, 1, 1).toIso8601String(),
+      'updated_at': DateTime.utc(2026, 1, 1).toIso8601String(),
+    });
+
+    final cards = await db.getSimCards();
+    expect(cards.map((c) => c.uuid), containsAll(['good', 'bad-features']));
+    expect(
+      cards
+          .singleWhere((c) => c.uuid == 'bad-features')
+          .features
+          .supportedCount,
+      0,
+    );
+  });
+
   test('永久删除时级联删除号码与标签关联', () async {
     final db = dbs.open('db');
     final tag = await db.insertTag(Tag(name: 't', color: 1));

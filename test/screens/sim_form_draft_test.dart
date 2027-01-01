@@ -91,6 +91,19 @@ void main() {
       expect(draft.cardColor, const Color(0xFF000000));
     });
 
+    test('复制激活码时，填写了确认码会带上确认码必需标志', () {
+      final draft = SimFormDraft.create(usedColors: {})
+        ..type = SimType.esim
+        ..smdpAddress.text = 'rsp.example.com'
+        ..matchingId.text = 'ABC-123'
+        ..confirmationCode.text = '2468';
+      expect(draft.activationLpaString(), r'LPA:1$rsp.example.com$ABC-123$$1');
+      expect(
+        QrParserService.forCard(draft.build(newUuid: 'u'))!.toLpaString(),
+        draft.activationLpaString(),
+      );
+    });
+
     test('填入激活码时不覆盖已填写的确认码，并记录确认码必需标志', () {
       final draft = SimFormDraft.create(usedColors: {})
         ..confirmationCode.text = '1234';

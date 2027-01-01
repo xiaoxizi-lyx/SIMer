@@ -570,6 +570,22 @@
       }
     }
   },
+  "fieldErrorInvalidValue": "字段 \"{field}\" 的值无法识别",
+  "@fieldErrorInvalidValue": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldErrorOutOfRange": "字段 \"{field}\" 超出允许范围",
+  "@fieldErrorOutOfRange": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
   "fieldErrorNotObject": "字段 \"{field}\" 应为对象",
   "@fieldErrorNotObject": {
     "placeholders": {

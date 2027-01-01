@@ -812,6 +812,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String fieldErrorInvalidValue(String field) {
+    return '字段 \"$field\" 的值无法识别';
+  }
+
+  @override
+  String fieldErrorOutOfRange(String field) {
+    return '字段 \"$field\" 超出允许范围';
+  }
+
+  @override
   String fieldErrorNotObject(String field) {
     return '字段 \"$field\" 应为对象';
   }
@@ -2053,6 +2063,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String fieldErrorInvalidDate(String field) {
     return '欄位 \"$field\" 不是有效的日期';
+  }
+
+  @override
+  String fieldErrorInvalidValue(String field) {
+    return '欄位 \"$field\" 的值無法識別';
+  }
+
+  @override
+  String fieldErrorOutOfRange(String field) {
+    return '欄位 \"$field\" 超出允許範圍';
   }
 
   @override

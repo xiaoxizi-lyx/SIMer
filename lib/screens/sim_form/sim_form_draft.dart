@@ -168,6 +168,26 @@ class SimFormDraft extends ChangeNotifier {
     colorAutoAssigned = false;
   });
 
+  /// 当前表单对应的完整激活码，规则与卡片详情重新生成二维码时相同。
+  ///
+  /// 字段不完整或地址格式不正确时为 null。填写了确认码时会带上确认码必需标志。
+  String? activationLpaString() {
+    if (type != SimType.esim) return null;
+    return QrParserService.forCard(
+      SimCard(
+        uuid: original?.uuid ?? '_draft',
+        carrierName: carrierName.trim().isEmpty ? '_' : carrierName.trim(),
+        countryCode: countryCode,
+        cardColor: cardColor.toARGB32(),
+        type: SimType.esim,
+        rspServerAddress: smdpAddress.text,
+        activationCode: matchingId.text,
+        confirmationCode: confirmationCode.text,
+        qrCodeRawData: qrCodeRawData,
+      ),
+    )?.toLpaString();
+  }
+
   /// 填入扫描或粘贴得到的 eSIM 激活码。确认码不在激活码中，保持用户已填的内容。
   void applyActivationCode(QrParseResult result) {
     final code = result.code;

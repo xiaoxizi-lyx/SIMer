@@ -1525,6 +1525,18 @@ abstract class AppLocalizations {
   /// **'字段 \"{field}\" 不是有效的日期'**
   String fieldErrorInvalidDate(String field);
 
+  /// No description provided for @fieldErrorInvalidValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'字段 \"{field}\" 的值无法识别'**
+  String fieldErrorInvalidValue(String field);
+
+  /// No description provided for @fieldErrorOutOfRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'字段 \"{field}\" 超出允许范围'**
+  String fieldErrorOutOfRange(String field);
+
   /// No description provided for @fieldErrorNotObject.
   ///
   /// In zh, this message translates to:

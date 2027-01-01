@@ -237,6 +237,8 @@
   "fieldErrorNotNumber": "フィールド \"{field}\" は数値である必要があります",
   "fieldErrorNotBoolean": "フィールド \"{field}\" は真偽値である必要があります",
   "fieldErrorInvalidDate": "フィールド \"{field}\" は有効な日付ではありません",
+  "fieldErrorInvalidValue": "フィールド \"{field}\" の値を認識できません",
+  "fieldErrorOutOfRange": "フィールド \"{field}\" は許可範囲外です",
   "fieldErrorNotObject": "フィールド \"{field}\" はオブジェクトである必要があります",
   "fieldErrorNotTextList": "フィールド \"{field}\" はテキストのリストである必要があります",
   "fieldErrorNotIntegerList": "フィールド \"{field}\" は整数のリストである必要があります",

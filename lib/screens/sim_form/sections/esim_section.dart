@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../l10n/l10n.dart';
-import '../../../services/qr_parser_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_fonts.dart';
 import '../form_widgets.dart';
@@ -67,9 +66,10 @@ class EsimSection extends StatelessWidget {
               listenable: Listenable.merge([
                 draft.smdpAddress,
                 draft.matchingId,
+                draft.confirmationCode,
               ]),
               builder: (context, _) {
-                final lpa = _lpaString();
+                final lpa = draft.activationLpaString();
                 return TextButton.icon(
                   onPressed: lpa == null
                       ? null
@@ -90,20 +90,5 @@ class EsimSection extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  /// 由当前填写的 SM-DP+ 与匹配 ID 组成的激活码（字段不完整时为 null）。
-  String? _lpaString() {
-    final smdp = draft.smdpAddress.text.trim();
-    final matchingId = draft.matchingId.text.trim();
-    if (smdp.isEmpty || matchingId.isEmpty) return null;
-    final saved = draft.qrCodeRawData;
-    final parsed = saved == null ? null : QrParserService.parse(saved).code;
-    return LpaActivationCode(
-      smdpAddress: smdp,
-      matchingId: matchingId,
-      smdpOid: parsed?.smdpOid,
-      confirmationCodeRequired: draft.confirmationCodeRequired,
-    ).toLpaString();
   }
 }

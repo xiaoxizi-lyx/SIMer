@@ -817,6 +817,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String fieldErrorInvalidValue(String field) {
+    return 'フィールド \"$field\" の値を認識できません';
+  }
+
+  @override
+  String fieldErrorOutOfRange(String field) {
+    return 'フィールド \"$field\" は許可範囲外です';
+  }
+
+  @override
   String fieldErrorNotObject(String field) {
     return 'フィールド \"$field\" はオブジェクトである必要があります';
   }

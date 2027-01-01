@@ -237,6 +237,8 @@
   "fieldErrorNotNumber": "\"{field}\" 필드는 숫자여야 합니다",
   "fieldErrorNotBoolean": "\"{field}\" 필드는 참/거짓 값이어야 합니다",
   "fieldErrorInvalidDate": "\"{field}\" 필드는 올바른 날짜가 아닙니다",
+  "fieldErrorInvalidValue": "\"{field}\" 필드의 값을 인식할 수 없습니다",
+  "fieldErrorOutOfRange": "\"{field}\" 필드가 허용 범위를 벗어났습니다",
   "fieldErrorNotObject": "\"{field}\" 필드는 객체여야 합니다",
   "fieldErrorNotTextList": "\"{field}\" 필드는 텍스트 목록이어야 합니다",
   "fieldErrorNotIntegerList": "\"{field}\" 필드는 정수 목록이어야 합니다",

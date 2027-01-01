@@ -32,10 +32,30 @@ abstract final class CalendarDate {
   }
 
   /// 解析 `yyyy-MM-dd`，也兼容 SIMer 1.0 存储的完整时间戳（取其本地日期）。
-  /// 无法解析时返回 `null`。
+  /// 无法解析，或日期本身不存在（如 `2026-02-31`）时返回 `null`。
   static DateTime? tryParse(String? value) {
-    if (value == null || value.trim().isEmpty) return null;
-    final parsed = DateTime.tryParse(value.trim());
+    final parsed = tryParseTimestamp(value);
     return parsed == null ? null : of(parsed);
+  }
+
+  /// 解析时间戳或日历日。日期部分不存在时返回 `null`，避免被归一化成另一天。
+  static DateTime? tryParseTimestamp(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final trimmed = value.trim();
+    if (!_hasValidDatePrefix(trimmed)) return null;
+    return DateTime.tryParse(trimmed);
+  }
+
+  /// 若文本以 `yyyy-MM-dd` 开头，则要求这一天真实存在。
+  static bool _hasValidDatePrefix(String value) {
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(value);
+    if (match == null) return true;
+    final year = int.parse(match[1]!);
+    final month = int.parse(match[2]!);
+    final day = int.parse(match[3]!);
+    final normalized = DateTime(year, month, day);
+    return normalized.year == year &&
+        normalized.month == month &&
+        normalized.day == day;
   }
 }

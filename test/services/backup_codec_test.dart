@@ -109,6 +109,38 @@ void main() {
       expect(tag.message(zh), '第 1 个标签：缺少字段 "name"');
     });
 
+    test('非法日期、未知枚举和越界天数会跳过该卡片', () {
+      final data = BackupCodec.decode(
+        jsonEncode({
+          'formatVersion': 2,
+          'simCards': [
+            _card('ok').toJson(),
+            {
+              'uuid': 'bad-date',
+              'carrierName': 'A',
+              'expirationDate': '2026-02-31',
+            },
+            {
+              'uuid': 'bad-enum',
+              'carrierName': 'A',
+              'validityType': 'rollingg',
+            },
+            {'uuid': 'bad-range', 'carrierName': 'A', 'rollingDays': 0},
+          ],
+        }),
+      );
+      expect(data.cards.map((c) => c.uuid), ['ok']);
+      expect(data.errors, hasLength(3));
+      expect(
+        data.errors.map((e) => e.problem),
+        containsAll([
+          JsonFieldProblem.invalidDate,
+          JsonFieldProblem.invalidValue,
+          JsonFieldProblem.outOfRange,
+        ]),
+      );
+    });
+
     test('缺少可选字段时使用默认值而不是失败', () {
       final data = BackupCodec.decode(
         jsonEncode({
